@@ -6,7 +6,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test src/residents.test.js"
+    "test": "node --test src/residents.test.js src/map/surveyModels.test.js"
   },
   "dependencies": {
     "maplibre-gl": "^6.14.0",

@@ -34,6 +34,14 @@ export default function MapViewport() {
         </button>
         <button id="placement-cancel">Batal / 취소 / Cancel</button>
       </div>
+      <div className="survey-toolbar">
+        <label>
+          <input id="demo-models" type="checkbox" />
+          <span id="demo-model-label">Model ilustrasi (bukan ukuran asli)</span>
+        </label>
+        <button id="survey-data-button">Data ukuran</button>
+        <span id="survey-model-status" />
+      </div>
       <div className="map-badges">
         <span className="view-badge">
           ◈ <b>3D</b> <span data-i="view">Tampilan peta</span>

@@ -1413,3 +1413,63 @@ dialog code {
   background: #fff;
   z-index: 1;
 }
+.survey-toolbar {
+  position: absolute;
+  left: 31px;
+  top: 213px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 480px;
+  padding: 10px 12px;
+  background: #fffffff2;
+  border: 1px solid #e0e7d7;
+  border-radius: 7px;
+  font-size: 9px;
+  color: #6c7f65;
+}
+.survey-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.survey-toolbar button {
+  border: 1px solid #c5d7be;
+  border-radius: 4px;
+  background: #f5f8ef;
+  padding: 5px 8px;
+  font-size: 9px;
+  color: #3e7257;
+}
+#survey-model-status {
+  width: 100%;
+  font-size: 8px;
+  color: #9c7935;
+}
+.outside-marker {
+  border-color: #b39348;
+  background: #fff4ce;
+}
+@media (max-width: 760px) {
+  .survey-toolbar {
+    left: 18px;
+    top: 305px;
+    right: 14px;
+    padding: 8px;
+    font-size: 8px;
+    max-width: 200px;
+  }
+  .survey-toolbar button {
+    font-size: 8px;
+  }
+  #survey-model-status {
+    font-size: 7px;
+  }
+}
+.provisional-marker {
+  border: 1px dashed #bd9541;
+  background: #fff3cf;
+  color: #916b23;
+}

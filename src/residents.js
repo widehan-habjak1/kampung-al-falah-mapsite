@@ -57,6 +57,11 @@ export function normalizeResidents(input) {
       coordinateSource: r.coordinateSource || null,
       buildingId: buildingKey(address),
       issue,
+      originalAddress: r.originalAddress || null,
+      roadAddress: r.roadAddress || null,
+      addressVerifiedByUser: Boolean(r.addressVerifiedByUser),
+      block: r.block || null,
+      buildingMeasurements: r.buildingMeasurements || null,
     };
   });
 }

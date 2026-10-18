@@ -2,6 +2,7 @@ import * as maplibregl from "maplibre-gl";
 import mapWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 maplibregl.setWorkerUrl(mapWorkerUrl);
 import * as THREE from "three";
+import { normalizeBuildingSurveys, createSurveyMesh } from "./surveyModels.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { CENTER, BOUNDS, mosque, facilityTips } from "../data.js";
 import {
@@ -11,6 +12,9 @@ import {
   residentStats,
 } from "../residents.js";
 export function mountKampungMap(root) {
+  let buildingSurveys = [],
+    showDemoModels = false,
+    outsideResidentMarker;
   let destroyed = false;
   const requests = new AbortController();
   const eventCleanup = new AbortController();
@@ -174,7 +178,8 @@ export function mountKampungMap(root) {
     ring,
     natureGroup,
     rainPoints,
-    residentModelGroup;
+    residentModelGroup,
+    mosqueSurveyGroup;
   const coordinate = maplibregl.MercatorCoordinate.fromLngLat(CENTER, 0),
     unit = coordinate.meterInMercatorCoordinateUnits();
   function box(scene, w, h, d, x, y, z, color) {
@@ -233,6 +238,8 @@ export function mountKampungMap(root) {
       mosqueMesh = createMosque();
       mosqueMesh.rotation.y = 0.4;
       this.scene.add(mosqueMesh);
+      mosqueSurveyGroup = new THREE.Group();
+      this.scene.add(mosqueSurveyGroup);
       natureGroup = new THREE.Group();
       this.scene.add(natureGroup);
       residentModelGroup = new THREE.Group();
@@ -299,7 +306,8 @@ export function mountKampungMap(root) {
         a.needsUpdate = true;
       }
       ring.scale.setScalar(1 + Math.sin(performance.now() / 650) * 0.035);
-      mosqueMesh.visible = visibility.mosque;
+      mosqueMesh.visible = visibility.mosque && showDemoModels;
+      mosqueSurveyGroup.visible = visibility.mosque && !showDemoModels;
       ring.visible = visibility.mosque;
       this.renderer.resetState();
       this.renderer.render(this.scene, this.camera);
@@ -391,8 +399,20 @@ export function mountKampungMap(root) {
     const icon = document.createElement("i");
     icon.textContent =
       p.type === "mosque" ? "☪" : p.type === "park" ? "♧" : "⌂";
-    el.append(icon, document.createTextNode(p.name));
-    el.setAttribute("aria-label", p.name);
+    const label =
+      p.coordinateSource?.precision === "site"
+        ? p.name +
+          " · " +
+          t(
+            "rujukan alamat, blok A belum pasti",
+            "주소 대표점 · A동 미확인",
+            "address reference · A block unverified",
+          )
+        : p.name;
+    if (p.coordinateSource?.precision === "site")
+      el.classList.add("provisional-marker");
+    el.append(icon, document.createTextNode(label));
+    el.setAttribute("aria-label", label);
     el.onclick = (e) => {
       e.stopPropagation();
       if (placingResident) return;
@@ -534,6 +554,8 @@ export function mountKampungMap(root) {
         ),
       );
     }
+    await loadBuildingSurveys();
+    if (destroyed) return;
     await initializeResidents();
     if (!destroyed) loadResidents();
   });
@@ -627,7 +649,19 @@ export function mountKampungMap(root) {
     $("#detail-extra").replaceChildren();
     if (p.type === "mosque") {
       $("#detail-description").textContent = p.description[lang];
-      $("#detail-note").textContent = words[lang].demo;
+      $("#detail-note").textContent = buildingSurveys.some(
+        (r) => r.role === "mosque",
+      )
+        ? t(
+            "Volume bersumber · interior tetap demo",
+            "근거 기반 외곽·높이 · 내부는 별도 데모",
+            "Source-backed volume · interior remains a demo",
+          )
+        : t(
+            "Denah luar / tinggi masjid belum tersedia",
+            "마스지드 외곽·높이 미확보 · 모델 대기",
+            "Mosque outline / height unavailable · model pending",
+          );
     } else if (p.type === "resident") {
       renderResidentDetail(p);
     } else if (p.type === "facility" || p.type === "park") {
@@ -769,6 +803,7 @@ export function mountKampungMap(root) {
       );
     showDetail(selected);
     updateResidentSummary();
+    updateSurveyUI();
     updateClock();
     renderWeather();
   }
@@ -960,6 +995,12 @@ export function mountKampungMap(root) {
         "사용자 지정 위치 · 원문 주소 확인",
         "User-placed location · check original address",
       );
+    if (p.coordinateSource?.precision === "site")
+      return t(
+        "Titik lahan · posisi blok A belum terverifikasi",
+        "B동 기준 주소 대표점 · A동 정밀 위치 미확인",
+        "Site reference point · A block position unverified",
+      );
     if (p.issue === "address-conflict")
       return t(
         "Periksa alamat / di luar kampung",
@@ -991,9 +1032,9 @@ export function mountKampungMap(root) {
   function updateResidentSummary() {
     const stats = residentStats(residents);
     const summary = t(
-      `${stats.families} keluarga · ${stats.members} warga · ${stats.located} lokasi`,
-      `${stats.families}가구 · ${stats.members}명 · 위치 ${stats.located}가구`,
-      `${stats.families} families · ${stats.members} residents · ${stats.located} located`,
+      `${stats.families} keluarga · ${stats.members} warga · ${stats.located} titik rujukan`,
+      `${stats.families}가구 · ${stats.members}명 · 참조좌표 ${stats.located}가구`,
+      `${stats.families} families · ${stats.members} residents · ${stats.located} reference points`,
     );
     $("#resident-count").textContent = summary;
     $('.community-card [data-i="waiting"]').textContent = residents.length
@@ -1059,6 +1100,7 @@ export function mountKampungMap(root) {
             : "none"),
       );
     renderHomeHighlights();
+    updateSurveyModels();
     updateResidentSummary();
     declutterMarkers();
   }
@@ -1075,6 +1117,13 @@ export function mountKampungMap(root) {
       });
     }
     for (const home of residentHomes) {
+      if (!showDemoModels) {
+        const survey = buildingSurveys.find(
+          (record) => record.buildingId === home.buildingId,
+        );
+        if (survey) residentModelGroup.add(createSurveyMesh(survey, CENTER));
+        continue;
+      }
       const c = maplibregl.MercatorCoordinate.fromLngLat(home.coords);
       const g = new THREE.Group();
       g.position.set(
@@ -1173,14 +1222,52 @@ export function mountKampungMap(root) {
         }
       } catch {}
     }
+    const matchedSurvey = buildingSurveys.find(
+      (record) => record.buildingId === p.buildingId,
+    );
     addDetailRow(
       t("Model rumah", "주택 모델", "House model"),
-      t(
-        "Bentuk sederhana, bukan ukuran / denah asli.",
-        "위치 표시용 기본 도형이며 실제 치수·도면이 아닙니다.",
-        "Schematic geometry, not the actual dimensions or floor plan.",
-      ),
+      matchedSurvey
+        ? t(
+            "Denah luar & tinggi bersumber; fasad / interior belum disurvei.",
+            "근거 있는 외곽·높이로 생성. 외관 세부·내부는 미측량.",
+            "Source-backed footprint and height. Facade details and interior are not surveyed.",
+          )
+        : t(
+            "Data geometri / tinggi belum lengkap. Model terukur belum dibuat.",
+            "외곽·높이 자료 미확보. 실측 기반 모델은 아직 생성하지 않았습니다.",
+            "Footprint / height evidence missing. No measured model has been created.",
+          ),
     );
+    if (p.roadAddress)
+      addDetailRow(
+        t("Alamat jalan", "도로명 주소", "Road address"),
+        p.roadAddress,
+      );
+    if (p.coordinateSource?.precision === "site")
+      addDetailRow(
+        t("Blok bangunan", "건물 동 구분", "Building block"),
+        t(
+          "Alamat A dikonfirmasi pengguna. Sumber publik memilih B; koordinat ini hanya rujukan lahan.",
+          "A동 주소는 사용자 확인. 공개 페이지는 B동을 선택하므로 현재 좌표는 B동 기준 주소 대표점입니다.",
+          "A block confirmed by user. The public page selects B, so this coordinate is only a site reference.",
+        ),
+      );
+    if (p.buildingMeasurements?.reportedHeightM)
+      addDetailRow(
+        t(
+          "Tinggi pada salinan register",
+          "대장 재게시 높이",
+          "Republished register height",
+        ),
+        p.buildingMeasurements.reportedHeightM +
+          " m · " +
+          t(
+            "belum dipasangkan dengan denah luar",
+            "외곽 도형과 미결합",
+            "not yet paired to an outline",
+          ),
+      );
     if (p.issue === "address-conflict") {
       addDetailRow(
         t("Catatan alamat", "주소 검토", "Address review"),
@@ -1231,14 +1318,29 @@ export function mountKampungMap(root) {
     showDetail(current || home.families[0]);
   }
   function focusResidentOrPlace(p) {
+    outsideResidentMarker?.remove();
+    outsideResidentMarker = null;
     showDetail(p);
-    if (
-      p.coords &&
-      inStudyArea(p.coords) &&
-      (!p.issue || p.coordinateSource === "manual")
-    )
-      map.flyTo({ center: p.coords, zoom: 18, pitch: 55, duration: 1000 });
-    else toast(residentStatus(p));
+    if (p.coords && validCoordinates(p.coords)) {
+      if (!inStudyArea(p.coords)) {
+        const element = document.createElement("button");
+        element.className = "poi resident-marker outside-marker";
+        element.textContent =
+          p.name + " · " + t("luar area", "구역 밖", "outside area");
+        element.onclick = () => showDetail(p);
+        outsideResidentMarker = new maplibregl.Marker({ element })
+          .setLngLat(p.coords)
+          .addTo(map);
+        toast(
+          t(
+            "Lokasi di luar area kampung; peta jalan ditampilkan.",
+            "기존 동네 범위 밖입니다. 도로 지도에서 위치를 표시합니다.",
+            "Outside the neighborhood extent; showing its location on the street map.",
+          ),
+        );
+      }
+      map.flyTo({ center: p.coords, zoom: 17.5, pitch: 55, duration: 1000 });
+    } else toast(residentStatus(p));
   }
   function renderResidentPanel() {
     const root = document.createElement("div");
@@ -1255,7 +1357,7 @@ export function mountKampungMap(root) {
     summary.textContent = t(
       `${stats.families} keluarga · ${stats.members} warga · ${stats.located} koordinat`,
       `${stats.families}가구 · ${stats.members}명 · 좌표 ${stats.located}가구`,
-      `${stats.families} families · ${stats.members} residents · ${stats.located} located`,
+      `${stats.families} families · ${stats.members} residents · ${stats.located} reference points`,
     );
     const note = document.createElement("p");
     note.textContent = t(
@@ -1560,6 +1662,107 @@ export function mountKampungMap(root) {
   map.on("moveend", declutterMarkers);
   map.on("idle", declutterMarkers);
 
+  async function loadBuildingSurveys() {
+    try {
+      const stored = localStorage.getItem("kaf-building-surveys");
+      if (stored) {
+        buildingSurveys = normalizeBuildingSurveys(JSON.parse(stored));
+        return;
+      }
+      const r = await fetch(
+        `${import.meta.env.BASE_URL}data/building-surveys.geojson`,
+        { signal: requests.signal },
+      );
+      if (r.ok) buildingSurveys = normalizeBuildingSurveys(await r.json());
+    } catch {
+      if (!destroyed)
+        toast(
+          t(
+            "Data geometri terukur tidak tersedia",
+            "실측 근거 도형을 불러오지 못했습니다",
+            "Measured geometry data unavailable",
+          ),
+        );
+    }
+  }
+  function updateSurveyUI() {
+    $("#demo-model-label").textContent = t(
+      "Model ilustrasi (bukan ukuran asli)",
+      "설명용 모형 보기 (실측 아님)",
+      "Show illustrative models (not measured)",
+    );
+    $("#survey-data-button").textContent = t(
+      "Data ukuran",
+      "치수 근거 자료",
+      "Measurement data",
+    );
+    $("#survey-model-status").textContent = t(
+      `${buildingSurveys.length} volume bersumber · latar OSM perkiraan`,
+      `${buildingSurveys.length}동 근거 기반 모형 · 배경 OSM 높이는 추정`,
+      `${buildingSurveys.length} source-backed volumes · OSM background heights are estimates`,
+    );
+  }
+  function updateSurveyModels() {
+    if (mosqueSurveyGroup) {
+      for (const mesh of [...mosqueSurveyGroup.children]) {
+        mosqueSurveyGroup.remove(mesh);
+        mesh.geometry?.dispose();
+        mesh.material?.dispose();
+      }
+      const survey = buildingSurveys.find((r) => r.role === "mosque");
+      if (survey)
+        mosqueSurveyGroup.add(createSurveyMesh(survey, CENTER, "#c7b16b"));
+    }
+    updateSurveyUI();
+    if (selected.type === "mosque") showDetail(mosque);
+  }
+  $("#demo-models").onchange = (e) => {
+    showDemoModels = e.target.checked;
+    updateResidentModels();
+    updateSurveyModels();
+  };
+  $("#survey-data-button").onclick = () => {
+    openInfo(
+      "<h2>" +
+        t(
+          "Data geometri bangunan",
+          "건물 치수 근거 자료",
+          "Building measurement evidence",
+        ) +
+        "</h2><p>" +
+        t(
+          "Tidak ada denah luar dan tinggi yang diasumsikan. Impor GeoJSON WGS84 dengan sumber denah dan tinggi, lalu model volume dibuat dari poligon. Fasad dan interior memerlukan data tersendiri.",
+          "외곽 형태와 높이를 임의로 만들지 않습니다. 출처가 명시된 WGS84 GeoJSON을 가져오면 다각형을 실제 높이만큼 돌출합니다. 창문·외관 세부·내부는 별도 자료가 필요합니다.",
+          "No invented footprints or heights. Import WGS84 GeoJSON with evidence for both outline and height to extrude a building volume. Facades and interiors require separate data.",
+        ) +
+        "</p><p>" +
+        t(
+          "GIS resmi VWorld memerlukan login saat diunduh. Belum ada file survei yang diimpor.",
+          "브이월드 공식 GIS 다운로드는 로그인이 필요합니다. 현재 실제 측량 도형 파일은 확보하지 못했습니다.",
+          "The official VWorld GIS download requires login. Survey geometry has not been obtained yet.",
+        ) +
+        '</p><input id="survey-file" type="file" accept=".json,.geojson,application/json"><p id="survey-error" role="status"></p>',
+    );
+    $("#survey-file").onchange = async (e) => {
+      try {
+        const file = e.target.files[0];
+        if (file.size > 20 * 1024 * 1024)
+          throw Error("Extract the neighborhood subset first (maximum 20 MB).");
+        const raw = JSON.parse(await file.text());
+        if (destroyed) return;
+        const records = normalizeBuildingSurveys(raw);
+        localStorage.setItem("kaf-building-surveys", JSON.stringify(raw));
+        buildingSurveys = records;
+        updateResidentModels();
+        updateSurveyModels();
+        $("#info-dialog").close();
+        showDetail(selected);
+      } catch (err) {
+        if (!destroyed) $("#survey-error").textContent = err.message;
+      }
+    };
+  };
+  updateSurveyUI();
   return () => {
     destroyed = true;
     requests.abort();
@@ -1572,6 +1775,7 @@ export function mountKampungMap(root) {
     interiorControls?.dispose();
     for (const entry of markers) entry.marker.remove();
     placementPreview?.remove();
+    outsideResidentMarker?.remove();
     for (const scene of [mosqueLayer.scene, interiorScene])
       scene?.traverse((object) => {
         object.geometry?.dispose();
