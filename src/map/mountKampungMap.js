@@ -13,6 +13,7 @@ import {
 } from "../residents.js";
 export function mountKampungMap(root) {
   let buildingSurveys = [],
+    officialOutlineCount = 0,
     showDemoModels = false,
     outsideResidentMarker;
   let destroyed = false;
@@ -555,6 +556,8 @@ export function mountKampungMap(root) {
       );
     }
     await loadBuildingSurveys();
+    await loadOfficialOutlines();
+    updateSurveyModels();
     if (destroyed) return;
     await initializeResidents();
     if (!destroyed) loadResidents();
@@ -645,7 +648,9 @@ export function mountKampungMap(root) {
           ? t("● RUMAH WARGA", "● 주민 주택", "● RESIDENT HOME")
           : p.type === "facility"
             ? t("● FASILITAS UMUM", "● 주요 시설", "● PUBLIC FACILITY")
-            : t("● BANGUNAN · OSM", "● 건물 · OSM", "● BUILDING · OSM");
+            : p.properties?.official
+              ? "● GIS · VWorld"
+              : t("● BANGUNAN · OSM", "● 건물 · OSM", "● BUILDING · OSM");
     $("#detail-extra").replaceChildren();
     if (p.type === "mosque") {
       $("#detail-description").textContent = p.description[lang];
@@ -694,7 +699,7 @@ export function mountKampungMap(root) {
       );
       $("#detail-extra").textContent =
         t("Tinggi: ", "높이: ", "Height: ") +
-        Math.round(p.properties.height) +
+        (p.properties.height > 0 ? p.properties.height : "—") +
         " m · " +
         (p.properties.heightSource === "estimated"
           ? t(
@@ -702,8 +707,22 @@ export function mountKampungMap(root) {
               "추정값, 실측 아님",
               "estimated, not surveyed",
             )
-          : "OSM");
-      $("#detail-note").textContent = "Feature ID " + p.id;
+          : p.properties.official
+            ? t(
+                "대장 높이 · VWorld",
+                "대장 높이 · VWorld",
+                "Register height · VWorld",
+              )
+            : "OSM");
+      if (p.properties.official && !p.properties.height)
+        $("#detail-extra").textContent = t(
+          "Tinggi tidak tersedia · hanya denah resmi",
+          "높이 미기재 · 공식 외곽선만 표시",
+          "Height missing · official outline only",
+        );
+      $("#detail-note").textContent = p.properties.official
+        ? `국토교통부 GIS건물통합정보 · CC BY · 2026-10-09 · ID ${p.id}`
+        : "Feature ID " + p.id;
     }
   }
   $("#close-detail").onclick = () => ($("#detail").style.display = "none");
@@ -758,8 +777,17 @@ export function mountKampungMap(root) {
           map.setLayoutProperty(
             "buildings-3d",
             "visibility",
-            input.checked ? "visible" : "none",
+            input.checked && !map.getLayer("official-volumes")
+              ? "visible"
+              : "none",
           );
+        for (const id of ["official-volumes", "official-outlines"])
+          if (key === "warga" && map.getLayer(id))
+            map.setLayoutProperty(
+              id,
+              "visibility",
+              input.checked ? "visible" : "none",
+            );
         if (key === "park" && map.getLayer("parks"))
           map.setLayoutProperty(
             "parks",
@@ -920,6 +948,11 @@ export function mountKampungMap(root) {
         "<h2>출처 및 데이터 정확도</h2>",
         "<h2>Sources & accuracy</h2>",
       ) +
+        t(
+          "<p>Bangunan utama: GIS건물통합정보, 국토교통부 / VWorld, 2026-10-09, CC BY. Volume memakai denah resmi dan tinggi register A16. Tanpa tinggi ditampilkan datar; fasad dan interior belum diukur.</p>",
+          "<p>기본 건물은 국토교통부 브이월드 GIS건물통합정보(2026-10-09, CC BY)입니다. 공식 외곽과 A16 대장 높이로 볼륨을 만듭니다. 높이 미기재는 평면이며 입면과 내부는 실측되지 않았습니다. 아래 OSM 건물은 이전 추정 배경 데이터에 대한 설명입니다.</p>",
+          "<p>Primary buildings: Ministry of Land / VWorld GIS건물통합정보, 2026-10-09, CC BY. Volumes use official outlines and A16 register heights. Missing heights are flat. Facades and interiors remain unmeasured. OSM notes below describe the legacy background.</p>",
+        ) +
         t(
           "<p>Peta jalan dan jejak bangunan: OpenStreetMap. Ketinggian berasal dari OpenFreeMap dan bersifat perkiraan; bukan hasil survei. Jejak bangunan belum lengkap, terutama rumah kecil di sekitar masjid. Cakupan persegi mencakup Singil 1–4 dan Yeongdeungpobon, bukan batas administratif resmi.</p>",
           "<p>도로와 건물 윤곽은 OpenStreetMap 데이터입니다. 높이는 OpenFreeMap의 추정값이며 실측이 아닙니다. 특히 마스지드 주변 소형 주택의 건물 윤곽 데이터가 누락되어 있습니다. 사각형 범위는 신길 1~4동과 영등포본동 주변을 포함하며 공식 행정 경계가 아닙니다.</p>",
@@ -1118,10 +1151,13 @@ export function mountKampungMap(root) {
     }
     for (const home of residentHomes) {
       if (!showDemoModels) {
-        const survey = buildingSurveys.find(
-          (record) => record.buildingId === home.buildingId,
+        const survey = buildingSurveys.find((record) =>
+          home.surveyId
+            ? record.id === home.surveyId
+            : record.buildingId === home.buildingId,
         );
-        if (survey) residentModelGroup.add(createSurveyMesh(survey, CENTER));
+        if (survey && !map.getLayer("official-volumes"))
+          residentModelGroup.add(createSurveyMesh(survey, CENTER));
         continue;
       }
       const c = maplibregl.MercatorCoordinate.fromLngLat(home.coords);
@@ -1222,8 +1258,10 @@ export function mountKampungMap(root) {
         }
       } catch {}
     }
-    const matchedSurvey = buildingSurveys.find(
-      (record) => record.buildingId === p.buildingId,
+    const matchedSurvey = buildingSurveys.find((record) =>
+      p.surveyId
+        ? record.id === p.surveyId
+        : record.buildingId === p.buildingId,
     );
     addDetailRow(
       t("Model rumah", "주택 모델", "House model"),
@@ -1233,11 +1271,17 @@ export function mountKampungMap(root) {
             "근거 있는 외곽·높이로 생성. 외관 세부·내부는 미측량.",
             "Source-backed footprint and height. Facade details and interior are not surveyed.",
           )
-        : t(
-            "Data geometri / tinggi belum lengkap. Model terukur belum dibuat.",
-            "외곽·높이 자료 미확보. 실측 기반 모델은 아직 생성하지 않았습니다.",
-            "Footprint / height evidence missing. No measured model has been created.",
-          ),
+        : p.buildingMeasurements?.status === "official-footprint-height-missing"
+          ? t(
+              "Denah resmi cocok dengan ID register; tinggi tidak tercatat (0).",
+              "건축물ID로 공식 외곽 대조 완료 · 대장 높이 0, 높이 미기재.",
+              "Official footprint matched by register ID; height missing (0).",
+            )
+          : t(
+              "Data geometri / tinggi belum lengkap. Model terukur belum dibuat.",
+              "외곽·높이 자료 미확보. 실측 기반 모델은 아직 생성하지 않았습니다.",
+              "Footprint / height evidence missing. No measured model has been created.",
+            ),
     );
     if (p.roadAddress)
       addDetailRow(
@@ -1253,7 +1297,9 @@ export function mountKampungMap(root) {
           "A block confirmed by user. The public page selects B, so this coordinate is only a site reference.",
         ),
       );
-    if (p.buildingMeasurements?.reportedHeightM)
+    if (matchedSurvey)
+      addDetailRow(t("Tinggi GIS resmi", "공식 GIS 높이", "Official GIS height"), `${matchedSurvey.heightM} m · VWorld A16`);
+    else if (p.buildingMeasurements?.reportedHeightM)
       addDetailRow(
         t(
           "Tinggi pada salinan register",
@@ -1664,16 +1710,20 @@ export function mountKampungMap(root) {
 
   async function loadBuildingSurveys() {
     try {
-      const stored = localStorage.getItem("kaf-building-surveys");
-      if (stored) {
-        buildingSurveys = normalizeBuildingSurveys(JSON.parse(stored));
-        return;
-      }
       const r = await fetch(
         `${import.meta.env.BASE_URL}data/building-surveys.geojson`,
         { signal: requests.signal },
       );
       if (r.ok) buildingSurveys = normalizeBuildingSurveys(await r.json());
+      const stored = localStorage.getItem("kaf-building-surveys");
+      if (stored) {
+        const imported = normalizeBuildingSurveys(JSON.parse(stored));
+        const merged = new Map(
+          buildingSurveys.map((record) => [record.id, record]),
+        );
+        imported.forEach((record) => merged.set(record.id, record));
+        buildingSurveys = [...merged.values()];
+      }
     } catch {
       if (!destroyed)
         toast(
@@ -1685,7 +1735,93 @@ export function mountKampungMap(root) {
         );
     }
   }
+  async function loadOfficialOutlines() {
+    try {
+      const response = await fetch(
+        `${import.meta.env.BASE_URL}data/building-outlines.geojson`,
+        { signal: requests.signal },
+      );
+      if (!response.ok || destroyed) return;
+      const data = await response.json();
+      if (destroyed) return;
+      officialOutlineCount = data.features.length;
+      map.addSource("official-outlines", {
+        type: "geojson",
+        data,
+        promoteId: "id",
+        attribution: "국토교통부 · VWorld GIS건물통합정보 · CC BY",
+      });
+      map.addLayer(
+        {
+          id: "official-outlines",
+          type: "fill",
+          source: "official-outlines",
+          paint: {
+            "fill-color": "#638c8c",
+            "fill-opacity": 0.35,
+            "fill-outline-color": "#467878",
+          },
+        },
+        "mosque-three",
+      );
+      bindOfficialInteraction("official-outlines");
+    } catch (error) {
+      if (!destroyed) console.warn("Official outlines unavailable", error);
+    }
+  }
+  function bindOfficialInteraction(layer) {
+    map.on("mousemove", layer, (event) => {
+      const f = event.features[0];
+      map.getCanvas().style.cursor = "pointer";
+      $("#hover-label").textContent =
+        `${f.properties.address} · ${f.properties.heightM > 0 ? f.properties.heightM + " m" : t("tinggi belum ada", "높이 미기재", "height missing")}`;
+      $("#hover-label").style.cssText =
+        `display:block;left:${event.point.x + 12}px;top:${event.point.y - 30}px`;
+      if (layer === "official-volumes")
+        map.setPaintProperty(layer, "fill-extrusion-color", [
+          "case",
+          ["==", ["get", "id"], String(f.properties.id)],
+          "#d6b74b",
+          "#8cae9d",
+        ]);
+    });
+    map.on("mouseleave", layer, () => {
+      map.getCanvas().style.cursor = "";
+      $("#hover-label").style.display = "none";
+      if (layer === "official-volumes")
+        map.setPaintProperty(layer, "fill-extrusion-color", "#8cae9d");
+    });
+    map.on("click", layer, (event) => {
+      if (placingResident) return;
+      const f = event.features[0];
+      const home = residentHomes.find(
+        (home) => home.surveyId === String(f.properties.id),
+      );
+      if (home) {
+        showHomeDetail(home);
+        return;
+      }
+      showDetail({
+        id: f.properties.id,
+        type: "building",
+        name: f.properties.name || f.properties.address,
+        address: f.properties.address,
+        properties: {
+          ...f.properties,
+          official: true,
+          height: f.properties.heightM,
+        },
+        coords: [event.lngLat.lng, event.lngLat.lat],
+      });
+    });
+  }
   function updateSurveyUI() {
+    if (buildingSurveys.length)
+      $("#load-state").textContent = t(
+        `${(buildingSurveys.length + officialOutlineCount).toLocaleString()} denah resmi · VWorld`,
+        `공식 건물 외곽 ${(buildingSurveys.length + officialOutlineCount).toLocaleString()}개 · VWorld`,
+        `${(buildingSurveys.length + officialOutlineCount).toLocaleString()} official outlines · VWorld`,
+      );
     $("#demo-model-label").textContent = t(
       "Model ilustrasi (bukan ukuran asli)",
       "설명용 모형 보기 (실측 아님)",
@@ -1697,12 +1833,53 @@ export function mountKampungMap(root) {
       "Measurement data",
     );
     $("#survey-model-status").textContent = t(
-      `${buildingSurveys.length} volume bersumber · latar OSM perkiraan`,
-      `${buildingSurveys.length}동 근거 기반 모형 · 배경 OSM 높이는 추정`,
-      `${buildingSurveys.length} source-backed volumes · OSM background heights are estimates`,
+      `${buildingSurveys.length.toLocaleString()} volume GIS resmi · tanpa tinggi: denah saja`,
+      `공식 GIS ${buildingSurveys.length.toLocaleString()}동 · 높이 미기재는 평면`,
+      `${buildingSurveys.length.toLocaleString()} official GIS volumes · missing heights shown flat`,
     );
   }
   function updateSurveyModels() {
+    if (map.getLayer("mosque-three") && buildingSurveys.length) {
+      const data = {
+        type: "FeatureCollection",
+        features: buildingSurveys.map((r) => ({
+          type: "Feature",
+          geometry: r.geometry,
+          properties: {
+            id: r.id,
+            address: r.address,
+            name: r.name,
+            heightM: r.heightM,
+          },
+        })),
+      };
+      if (map.getSource("official-volumes"))
+        map.getSource("official-volumes").setData(data);
+      else {
+        map.addSource("official-volumes", {
+          type: "geojson",
+          data,
+          promoteId: "id",
+          attribution: "국토교통부 · VWorld GIS건물통합정보 · CC BY",
+        });
+        map.addLayer(
+          {
+            id: "official-volumes",
+            type: "fill-extrusion",
+            source: "official-volumes",
+            paint: {
+              "fill-extrusion-color": "#8cae9d",
+              "fill-extrusion-height": ["get", "heightM"],
+              "fill-extrusion-opacity": 0.95,
+            },
+          },
+          "mosque-three",
+        );
+        bindOfficialInteraction("official-volumes");
+      }
+      if (map.getLayer("buildings-3d"))
+        map.setLayoutProperty("buildings-3d", "visibility", "none");
+    }
     if (mosqueSurveyGroup) {
       for (const mesh of [...mosqueSurveyGroup.children]) {
         mosqueSurveyGroup.remove(mesh);
@@ -1737,9 +1914,9 @@ export function mountKampungMap(root) {
         ) +
         "</p><p>" +
         t(
-          "GIS resmi VWorld memerlukan login saat diunduh. Belum ada file survei yang diimpor.",
-          "브이월드 공식 GIS 다운로드는 로그인이 필요합니다. 현재 실제 측량 도형 파일은 확보하지 못했습니다.",
-          "The official VWorld GIS download requires login. Survey geometry has not been obtained yet.",
+          "Sumber: GIS bangunan Kementerian Pertanahan Korea, VWorld (2026-10-09, CC BY). Tinggi 0 tidak diperkirakan. Fasad dan interior belum diukur.",
+          "국토교통부 브이월드 GIS건물통합정보(2026-10-09, CC BY)를 반영했습니다. 높이 0은 추정하지 않습니다. 입면과 내부는 실측되지 않았습니다.",
+          "Source: Korean Ministry of Land, VWorld GIS buildings (2026-10-09, CC BY). Zero heights are not estimated. Facades and interiors remain unmeasured.",
         ) +
         '</p><input id="survey-file" type="file" accept=".json,.geojson,application/json"><p id="survey-error" role="status"></p>',
     );
@@ -1752,7 +1929,9 @@ export function mountKampungMap(root) {
         if (destroyed) return;
         const records = normalizeBuildingSurveys(raw);
         localStorage.setItem("kaf-building-surveys", JSON.stringify(raw));
-        buildingSurveys = records;
+        const merged = new Map(buildingSurveys.map(record => [record.id, record]));
+        records.forEach(record => merged.set(record.id, record));
+        buildingSurveys = [...merged.values()];
         updateResidentModels();
         updateSurveyModels();
         $("#info-dialog").close();

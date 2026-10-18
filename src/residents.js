@@ -62,6 +62,7 @@ export function normalizeResidents(input) {
       addressVerifiedByUser: Boolean(r.addressVerifiedByUser),
       block: r.block || null,
       buildingMeasurements: r.buildingMeasurements || null,
+      surveyId: r.surveyId || null,
     };
   });
 }

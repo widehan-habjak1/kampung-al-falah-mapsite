@@ -71,6 +71,8 @@ export function normalizeBuildingSurveys(input) {
       footprintSource: p.footprintSource,
       heightSource: p.heightSource,
       block: p.block || null,
+      name: p.name || "",
+      registerId: p.registerId || null,
     };
   });
 }
