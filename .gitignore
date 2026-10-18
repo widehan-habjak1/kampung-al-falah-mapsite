@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+# Private resident records: never commit or include in a deployment.
+local-data/
+.env
+.env.*
+!.env.example
+.openai/

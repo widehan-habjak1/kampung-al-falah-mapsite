@@ -1,0 +1,17 @@
+*{
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.header{
+    background-color: green;
+    text-align: left;
+    padding: 5px;
+}
+
+.header h1{
+    color: white;
+}
+
+.header h3{
+    color: #fff;
+}
