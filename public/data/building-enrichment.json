@@ -1,0 +1,29 @@
+{
+  "source": "VWorld Data API 2.0 / LT_C_BLDGINFO",
+  "fetchedAt": "2026-10-22T23:20:29.458778+00:00",
+  "bounds": [
+    [
+      126.87792833332011,
+      37.48500158684076
+    ],
+    [
+      126.94988656097485,
+      37.55626946291085
+    ]
+  ],
+  "counts": {
+    "totalBuildings": 28566,
+    "officialPositiveHeight": 9123,
+    "nativeModelHeightOnly": 9654,
+    "estimatedDisplayHeight": 9789,
+    "buildingAreaAvailable": 21842,
+    "grossFloorAreaAvailable": 22107
+  },
+  "policy": "Existing positive official values preserved; API fills gaps. IoU >= .90 only. Ambiguous overlaps skipped; heights never copied between buildings.",
+  "buildingPropertiesAudit": "building-properties-audit.json",
+  "buildingRegisterAudit": "building-register-audit.json",
+  "nativeModelHeightAudit": "building-lod4-height-audit.json",
+  "districtCoverageAudit": "district-coverage-audit.json",
+  "scope": "Official Yeongdeungpo-gu boundary 11560",
+  "displayAudit": "building-display-audit.json"
+}

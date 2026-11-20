@@ -1,7 +1,28 @@
+import Icon from "./Icon.jsx";
+import MapLegend from "./MapLegend.jsx";
 export default function MapViewport() {
   return (
     <div className="map-shell">
       <div id="map"></div>
+      <div id="kakao-map" hidden aria-label="Kakao map"></div>
+      <div id="vworld-map" hidden aria-label="VWorld KAF map"></div>
+      <div className="provider-switch" aria-label="Map provider">
+        <button id="kakao-mode" type="button" aria-pressed="false">
+          Peta 2D
+        </button>
+        <button id="gis-mode" type="button" aria-pressed="false">
+          Peta 3D
+        </button>
+        <button id="three-mode" type="button" aria-pressed="true">
+          Peta 3D (Vworld)
+        </button>
+        <button id="vworld-theme" type="button" hidden aria-pressed="true">
+          Outline aktif
+        </button>
+        <span id="kakao-status" role="status">
+          Kakao 연결 중…
+        </span>
+      </div>
       <div className="map-shade"></div>
       <div className="map-heading">
         <span className="eyebrow">KAMPUNG AL-FALAH · 3D EXPLORER</span>
@@ -12,7 +33,9 @@ export default function MapViewport() {
         </p>
       </div>
       <div className="weather-card">
-        <span id="weather-icon">◌</span>
+        <span id="weather-icon">
+          <Icon name="loading" />
+        </span>
         <div>
           <b id="temperature">— °C</b>
           <span id="weather-description">Menghubungkan cuaca…</span>
@@ -23,6 +46,15 @@ export default function MapViewport() {
           <span id="season">Seoul · KST</span>
         </div>
       </div>
+      <label className="lighting-control">
+        <span id="lighting-label">Cahaya diorama</span>
+        <select id="lighting-preview" aria-labelledby="lighting-label">
+          <option value="auto">Otomatis · Seoul</option>
+          <option value="day">Pratinjau siang</option>
+          <option value="dusk">Pratinjau senja</option>
+          <option value="night">Pratinjau malam</option>
+        </select>
+      </label>
       <div className="residents-toolbar">
         <button id="residents-button">Warga KAF</button>
         <span id="resident-count"></span>
@@ -34,27 +66,25 @@ export default function MapViewport() {
         </button>
         <button id="placement-cancel">Batal / 취소 / Cancel</button>
       </div>
-      <div className="survey-toolbar">
-        <label>
-          <input id="demo-models" type="checkbox" />
-          <span id="demo-model-label">Model ilustrasi (bukan ukuran asli)</span>
-        </label>
-        <button id="survey-data-button">Data ukuran</button>
-        <span id="survey-model-status" />
-      </div>
       <div className="map-badges">
         <span className="view-badge">
-          ◈ <b>3D</b> <span data-i="view">Tampilan peta</span>
+          <Icon name="map" /> <b>3D</b> <span data-i="view">Tampilan peta</span>
         </span>
         <span id="load-state">Memuat bangunan…</span>
       </div>
-      <section className="detail-card" id="detail">
+      <MapLegend />
+      <section
+        className="detail-card"
+        id="detail"
+        aria-label="Spot details"
+        style={{ display: "none" }}
+      >
         <div className="detail-top">
           <span className="mini-label" id="detail-category">
             JANTUNG KAMPUNG KITA
           </span>
           <button id="close-detail" aria-label="Close details">
-            ×
+            <Icon name="close" />
           </button>
         </div>
         <div className="mosque-art">
@@ -82,9 +112,9 @@ export default function MapViewport() {
           </p>
           <div id="detail-extra"></div>
           <button className="primary" id="interior-button">
-            <span>◉</span>
+            <Icon name="eye" />
             <span data-i="interior">Lihat Masjid</span>
-            <span>↗</span>
+            <Icon name="arrowUpRight" />
           </button>
           <div className="detail-note" id="detail-note" data-i="demo">
             Model eksterior &amp; interior berupa ilustrasi demo
@@ -93,33 +123,35 @@ export default function MapViewport() {
       </section>
       <div className="map-controls">
         <button id="north" aria-label="Reset north">
-          <span className="compass">▲</span>
+          <span className="compass">
+            <Icon name="navigation" />
+          </span>
           <small>N</small>
         </button>
         <div>
           <button id="zoom-in" aria-label="Zoom in">
-            +
+            <Icon name="add" />
           </button>
           <button id="zoom-out" aria-label="Zoom out">
-            −
+            <Icon name="subtract" />
           </button>
         </div>
         <button id="tilt" aria-label="Toggle 2D 3D">
           2D
         </button>
         <button id="home" aria-label="Focus mosque">
-          ⌖
+          <Icon name="focus" />
         </button>
       </div>
       <div className="bottom-panel">
         <div className="instructions">
-          <span className="mouse-icon">▱</span>
+          <Icon name="mouse" className="mouse-icon" />
           <span data-i="drag">Drag untuk menjelajah</span>
           <i></i>
-          <span>↕</span>
+          <Icon name="scroll" />
           <span data-i="zoom">Scroll untuk zoom</span>
           <i></i>
-          <span>⌘</span>
+          <Icon name="rotate" />
           <span data-i="rotate">Klik kanan + drag untuk putar</span>
         </div>
         <div className="legend">

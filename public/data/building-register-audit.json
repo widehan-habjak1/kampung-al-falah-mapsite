@@ -1,0 +1,21 @@
+{
+  "source": "국토교통부 건축HUB / getBrTitleInfo / heit",
+  "documentation": "https://www.data.go.kr/data/15134735/openapi.do",
+  "fetchedAt": "2026-10-24T05:05:58.830195+00:00",
+  "registerRecords": 40069,
+  "counts": {
+    "matched": 20440,
+    "withoutRegistryBridge": 13188,
+    "registryNotFound": 76,
+    "existingHeightDisagreements": 1,
+    "missingRegistryHeight": 12010,
+    "totalBuildings": 33704,
+    "officialPositiveHeight": 11054,
+    "heightUnavailable": 22650,
+    "heightsFilled": 0,
+    "areaFieldsFilled": 0,
+    "ambiguousBridge": 0,
+    "conflictingRegistryHeights": 0
+  },
+  "policy": "Exact VWorld GIS ID and PNU -> buldIdntfcNo -> 건축HUB mgmBldrgstPk and same PNU. Positive heit only; existing positive heights and polygons preserved. No parcel-only joins or estimated heights."
+}

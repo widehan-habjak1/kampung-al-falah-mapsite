@@ -1,0 +1,10 @@
+{
+  "name": "KAF full-coverage facades",
+  "bounds": [
+    [126.895, 37.495],
+    [126.944, 37.54]
+  ],
+  "source": "Matched native VWorld UV texture colours; previous manual references; official GIS use/structure/floors",
+  "accuracy": "Per-building colour sampling where a unique native model matches; procedural facade geometry and window rhythm. Unmatched buildings remain typology interpretations.",
+  "boundaryNote": "Approximate study extent, not an administrative boundary"
+}

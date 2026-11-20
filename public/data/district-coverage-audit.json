@@ -1,0 +1,33 @@
+{
+  "source": "국토교통부 GIS건물통합정보 AL_D010 / 2026-10-09 + VWorld Data API 2.0 / LT_C_BLDGINFO",
+  "boundary": "yeongdeungpo-boundary.geojson",
+  "areaKm2": 24.5295,
+  "counts": {
+    "retainedExisting": 21496,
+    "removedOutsideDistrict": 12208,
+    "addedShpBuildings": 6779,
+    "shpMatchedExistingGeometry": 1,
+    "apiMatchedExisting": 29090,
+    "apiOutsideDistrict": 56087,
+    "ambiguousApiOverlapSkipped": 2793,
+    "addedApiBuildings": 291,
+    "totalBuildings": 28566,
+    "officialPositiveHeight": 9123,
+    "renderedRoadSegments": 3179,
+    "routingRoadSegments": 8972
+  },
+  "policy": "Whole building polygons retained when a representative interior point belongs to the official district; no rectangular neighbour district fill. Existing positive heights and native-model evidence retained.",
+  "outsideResidentPolicy": "Pin and road-following blue connection only; no Sillim building/environment expansion.",
+  "updatedAt": "2026-10-31T23:02:52.433814+00:00",
+  "validation": {
+    "buildingAnchorsInsideDistrict": true,
+    "renderedRoadsClippedToDistrict": true,
+    "externalResidentRoute": {
+      "verifiedLocally": true,
+      "points": 215,
+      "endpointGapM": 2.965,
+      "privateCoordinatesPublished": false
+    },
+    "interactiveBrowserReview": false
+  }
+}

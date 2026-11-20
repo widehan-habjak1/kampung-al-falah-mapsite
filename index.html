@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#075b55" />
+    <link rel="stylesheet" href="/src/loading.css" />
     <title>Kampung Al-Falah — Peta Komunitas 3D</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
@@ -12,7 +13,33 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div
+      id="map-loading"
+      class="map-loading"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <div class="map-loading-content">
+        <span class="map-loading-brand">KAMPUNG AL-FALAH</span>
+        <div class="unfolding-map" aria-hidden="true">
+          <span class="map-fold map-fold-one"></span>
+          <span class="map-fold map-fold-two"></span>
+          <span class="map-fold map-fold-three"></span>
+          <span class="map-loading-pin"><i></i></span>
+        </div>
+        <h1>Membentang Peta</h1>
+        <div class="map-loading-track" aria-hidden="true"><span></span></div>
+        <p id="map-loading-hint">Kapan-kapan, main yuk ke Kampung Al-Falah!</p>
+        <div id="map-loading-actions" hidden>
+          <button id="map-loading-retry" type="button">Coba lagi</button>
+          <button id="map-loading-continue" type="button">
+            Buka peta sementara
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="root" inert aria-busy="true"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

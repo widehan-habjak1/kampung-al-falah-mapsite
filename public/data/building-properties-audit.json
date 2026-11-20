@@ -1,0 +1,17 @@
+{
+  "source": "VWorld national data / getBuildingUse",
+  "documentation": "https://www.vworld.kr/dtna/dtna_apiSvcFc_s001.do?apiNum=6",
+  "fetchedAt": "2026-10-24T03:31:45.044174+00:00",
+  "propertyRecords": 43052,
+  "counts": {
+    "matched": 20516,
+    "unmatched": 13188,
+    "missingPropertyHeight": 12074,
+    "existingHeightDisagreements": 3,
+    "heightsFilled": 1,
+    "totalBuildings": 33704,
+    "officialPositiveHeight": 11054,
+    "heightUnavailable": 22650
+  },
+  "policy": "Exact GIS building ID plus PNU. Positive official buldHg only, no estimates. Conflicts stay unresolved; geometry unchanged."
+}

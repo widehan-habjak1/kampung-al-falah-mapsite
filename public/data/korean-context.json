@@ -1,0 +1,202 @@
+{
+  "parks": [
+    {
+      "type": "Feature",
+      "id": "reference-yeongdeungpo-park",
+      "properties": {
+        "name": "영등포공원",
+        "source": "User north-up map screenshot, affine GIS registration; interpreted boundary"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.910170276,
+              37.516150322
+            ],
+            [
+              126.912261863,
+              37.5167124
+            ],
+            [
+              126.912318177,
+              37.51556479
+            ],
+            [
+              126.912072917,
+              37.51513712
+            ],
+            [
+              126.91168309,
+              37.514534534
+            ],
+            [
+              126.911134771,
+              37.5140488
+            ],
+            [
+              126.910970732,
+              37.513990604
+            ],
+            [
+              126.909716108,
+              37.514614192
+            ],
+            [
+              126.909582762,
+              37.515158921
+            ],
+            [
+              126.909558485,
+              37.515489596
+            ],
+            [
+              126.909468887,
+              37.515586931
+            ],
+            [
+              126.909473818,
+              37.515742527
+            ],
+            [
+              126.909614687,
+              37.515800744
+            ],
+            [
+              126.909691776,
+              37.515674246
+            ],
+            [
+              126.910146364,
+              37.515761342
+            ],
+            [
+              126.910170276,
+              37.516150322
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "facilities": [
+    {
+      "type": "Feature",
+      "id": "registry-place-11560-23151-109990",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.91184314216733,
+          37.509889067500175
+        ]
+      },
+      "properties": {
+        "name": "서울우신초등학교",
+        "name:en": "Seoul Usin Elementary School",
+        "subclass": "school",
+        "addr:full": "서울특별시 영등포구 신길동 210",
+        "surveyId": "11560-23151-109990",
+        "source": "VWorld registry polygon; marker is building anchor, not entrance"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "registry-place-11560-21999-507842",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.91514100744058,
+          37.51301699459307
+        ]
+      },
+      "properties": {
+        "name": "장훈고등학교",
+        "name:en": "Janghun High School",
+        "subclass": "school",
+        "addr:full": "서울특별시 영등포구 신길동 176",
+        "surveyId": "11560-21999-507842",
+        "source": "VWorld registry polygon; marker is building anchor, not entrance"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "registry-place-11560-22468-390062",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.91529765429343,
+          37.51535264592745
+        ]
+      },
+      "properties": {
+        "name": "영등포여자고등학교",
+        "name:en": "Yeongdeungpo Womens High School",
+        "subclass": "school",
+        "addr:full": "서울특별시 영등포구 신길동 184-3",
+        "surveyId": "11560-22468-390062",
+        "source": "VWorld registry polygon; marker is building anchor, not entrance"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "registry-place-11560-18494-507072",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.91769952842219,
+          37.50967950068747
+        ]
+      },
+      "properties": {
+        "name": "서울영신초등학교",
+        "name:en": "Seoul Yeongsin Elementary School",
+        "subclass": "school",
+        "addr:full": "서울특별시 영등포구 신길동 121",
+        "surveyId": "11560-18494-507072",
+        "source": "VWorld registry polygon; marker is building anchor, not entrance"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "registry-place-11560-18550-507350",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.90752988629029,
+          37.515675342836126
+        ]
+      },
+      "properties": {
+        "name": "영등포역",
+        "name:en": "Yeongdeungpo Station",
+        "subclass": "station",
+        "addr:full": "서울특별시 영등포구 영등포동 618-496",
+        "surveyId": "11560-18550-507350",
+        "source": "VWorld registry polygon; marker is building anchor, not entrance"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "reference-yeongdeungpo-park",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          126.910773583,
+          37.51563546
+        ]
+      },
+      "properties": {
+        "name": "영등포공원",
+        "name:en": "Yeongdeungpo Park",
+        "subclass": "park",
+        "source": "User north-up map screenshot, affine GIS registration; interpreted boundary"
+      }
+    }
+  ],
+  "metadata": {
+    "source": "Official VWorld registry + user-supplied map image; Yeouido Kakao boundary added by runtime",
+    "noOsm": true,
+    "boundaryAccuracy": "Manual image alignment, not a survey"
+  }
+}

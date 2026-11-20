@@ -1,4 +1,5 @@
-// No resident records belong in this module. Records load locally or via user import.
+// Raw resident records stay in ignored local-data or the user's own import.
+// Never import a private JSON file into application source or public assets.
 export function validCoordinates(value) {
   return (
     Array.isArray(value) &&
@@ -8,68 +9,190 @@ export function validCoordinates(value) {
     Math.abs(value[1]) <= 85
   );
 }
+const text = (value) =>
+  typeof value === "string" && value.trim() ? value.trim() : null;
 export function buildingKey(address) {
-  return address
+  return (text(address) || "")
     .normalize("NFKC")
     .replace(/\b\d+호/g, "")
     .replace(/서울특별시|서울시|서울|영등포구/g, "")
     .replace(/\([^)]*\)/g, "")
     .replace(/[\s,]/g, "");
 }
+const statuses = new Set(["placeholder", "sebagian", "lengkap"]);
+const visibilities = new Set(["tersembunyi", "area", "tepat"]);
+function date(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value))
+    return null;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) &&
+    new Date(value.slice(0, 10) + "T00:00:00Z").toISOString().slice(0, 10) ===
+      value.slice(0, 10)
+    ? value
+    : null;
+}
+function warn(index, field) {
+  // Log field names and row numbers only, never addresses/coordinates/names.
+  console.warn(
+    `[KAF residents] Row ${index + 1}: optional ${field} is invalid; ignored.`,
+  );
+}
 export function normalizeResidents(input) {
   const records = Array.isArray(input) ? input : input?.data_warga;
-  if (!Array.isArray(records) || records.length > 500)
-    throw Error("Expected data_warga or an array (maximum 500 records).");
+  if (!Array.isArray(records)) throw Error("Expected data_warga or an array.");
   const used = new Set();
-  return records.map((r, i) => {
-    const id = String(r.id ?? `kaf-${r.no ?? i + 1}`),
-      name = r.nama_keluarga ?? r.name,
-      address = r.alamat_lokasi ?? r.address,
-      members = r.jumlah_anggota ?? r.members;
-    if (used.has(id)) throw Error(`Duplicate ID: ${id}`);
+  return records.map((value, i) => {
+    const r = value && typeof value === "object" ? value : {};
+    // Reversible adapter for existing Notion records: no is their existing ID.
+    const legacy =
+      r.nama_keluarga != null || r.type === "resident" || r.type === "home";
+    const id =
+      text(typeof r.id === "number" ? String(r.id) : r.id) ||
+      (legacy && (typeof r.no === "number" || text(r.no))
+        ? `kaf-${r.no}`
+        : null);
+    const name = text(r.nama_tampil ?? r.nama_keluarga ?? r.name);
+    const category = text(r.kategori) || (legacy ? "warga" : null);
+    if (!id || !name || !category)
+      throw Error(
+        `Resident row ${i + 1}: id, nama_tampil and kategori are required.`,
+      );
+    if (used.has(id)) warn(i, "duplicate id");
     used.add(id);
-    if (
-      typeof name !== "string" ||
-      !name.trim() ||
-      typeof address !== "string" ||
-      !address.trim() ||
-      !Number.isInteger(members) ||
-      members < 1
-    )
-      throw Error(`Invalid resident record #${i + 1}`);
-    if (r.coords != null && !validCoordinates(r.coords))
-      throw Error(`Invalid coordinates #${i + 1}`);
-    const issue = /영등포구\s*신림동/.test(address)
-      ? "address-conflict"
-      : !/\d/.test(address)
-        ? "address-needed"
-        : null;
+    const addressValue = r.alamat ?? r.alamat_lokasi ?? r.address;
+    const address = text(addressValue);
+    if (addressValue != null && !address) warn(i, "alamat");
+    const memberValue = r.jumlah_anggota ?? r.members;
+    const members =
+      Number.isInteger(memberValue) && memberValue > 0 ? memberValue : null;
+    if (memberValue != null && members == null) warn(i, "jumlah_anggota");
+    const coordsValue =
+      r.lat != null || r.lng != null ? [r.lng, r.lat] : r.coords;
+    const coords = validCoordinates(coordsValue) ? [...coordsValue] : null;
+    if (coordsValue != null && !coords) warn(i, "coordinates");
+    const consent = date(r.consent_at),
+      verified = date(r.verified_at);
+    if (r.consent_at && !consent) warn(i, "consent_at");
+    if (r.verified_at && !verified) warn(i, "verified_at");
+    const status = statuses.has(r.status_data) ? r.status_data : "placeholder";
+    const visibility = visibilities.has(r.visibility) ? r.visibility : "area";
+    if (r.status_data != null && !statuses.has(r.status_data))
+      warn(i, "status_data");
+    if (r.visibility != null && !visibilities.has(r.visibility))
+      warn(i, "visibility");
     return {
       id,
+      nama_tampil: name,
+      kategori: category,
+      status_data: status,
+      visibility,
+      consent_at: consent,
+      sumber: text(r.sumber),
+      verified_at: verified,
+      lat: coords?.[1] ?? null,
+      lng: coords?.[0] ?? null,
+      alamat: address,
+      jumlah_anggota: members,
+      kontak: text(r.kontak),
       no: r.no ?? i + 1,
       type: "resident",
       name,
       address,
       members,
-      notes: r.alasan_pindah ?? r.notes ?? null,
-      movedAt: r.waktu_pindah ?? r.movedAt ?? null,
-      coords: r.coords || null,
+      notes: text(r.alasan_pindah ?? r.notes),
+      movedAt: text(r.waktu_pindah ?? r.movedAt),
+      coords,
       coordinateSource: r.coordinateSource || null,
-      buildingId: buildingKey(address),
-      issue,
-      originalAddress: r.originalAddress || null,
-      roadAddress: r.roadAddress || null,
+      buildingId: buildingKey(address) || `resident-${id}`,
+      issue:
+        address && /영등포구\s*신림동/.test(address)
+          ? "address-conflict"
+          : address && !/\d/.test(address)
+            ? "address-needed"
+            : null,
+      originalAddress: text(r.originalAddress),
+      roadAddress: text(r.roadAddress),
       addressVerifiedByUser: Boolean(r.addressVerifiedByUser),
-      block: r.block || null,
-      buildingMeasurements: r.buildingMeasurements || null,
-      surveyId: r.surveyId || null,
+      block: text(r.block),
+      buildingMeasurements:
+        r.buildingMeasurements && typeof r.buildingMeasurements === "object"
+          ? r.buildingMeasurements
+          : null,
+      surveyId: text(r.surveyId),
     };
   });
 }
+export function canShowExactResident(p) {
+  return p?.visibility === "tepat" && Boolean(date(p.consent_at));
+}
+// A fixed ~440 x 550 m cell in Seoul. The client never receives its input point.
+export function areaCoordinates(coords) {
+  if (!validCoordinates(coords)) return null;
+  return coords.map((v) =>
+    Number(((Math.floor(v / 0.005) + 0.5) * 0.005).toFixed(4)),
+  );
+}
+function publicAlias(id) {
+  let hash = 2166136261;
+  for (const ch of id) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
+  return `Warga KAF ${(hash >>> 0).toString(36).toUpperCase()}`;
+}
+/** Whitelist BEFORE HTTP serialization, and after imports or manual overrides.
+ * Defaults never imply consent. Unknown fields are never copied to the client.
+ */
+export function publicResidents(input) {
+  const seen = new Set();
+  return normalizeResidents(input).flatMap((p) => {
+    if (p.visibility === "tersembunyi" || seen.has(p.id)) return [];
+    seen.add(p.id);
+    if (canShowExactResident(p)) return [p];
+    const coords = areaCoordinates(p.coords),
+      name = publicAlias(p.id);
+    return [
+      {
+        id: p.id,
+        nama_tampil: name,
+        kategori: p.kategori,
+        status_data: p.status_data,
+        visibility: "area",
+        consent_at: null,
+        sumber: null,
+        verified_at: p.verified_at,
+        lat: coords?.[1] ?? null,
+        lng: coords?.[0] ?? null,
+        alamat: null,
+        jumlah_anggota: null,
+        kontak: null,
+        no: p.no,
+        type: "resident",
+        name,
+        address: null,
+        members: null,
+        notes: null,
+        movedAt: null,
+        coords,
+        coordinateSource: coords ? { kind: "area", precision: "area" } : null,
+        buildingId: `area-${p.id}`,
+        issue: null,
+        originalAddress: null,
+        roadAddress: null,
+        addressVerifiedByUser: false,
+        block: null,
+        buildingMeasurements: null,
+        surveyId: null,
+      },
+    ];
+  });
+}
+export function visibleMapSpot(p) {
+  return Boolean(
+    p && p.visibility !== "tersembunyi" && validCoordinates(p.coords),
+  );
+}
 export function groupHomes(records) {
   const groups = new Map();
-  for (const p of records.filter((p) => validCoordinates(p.coords))) {
-    const key = p.buildingId;
+  for (const p of records.filter(visibleMapSpot)) {
+    const key = p.buildingId || `resident-${p.id}`;
     let group = groups.get(key);
     if (!group) {
       group = {
@@ -92,10 +215,36 @@ export function groupHomes(records) {
   }));
 }
 export function residentStats(records) {
+  const visible = records.filter((p) => p.visibility !== "tersembunyi");
   return {
-    families: records.length,
-    members: records.reduce((sum, r) => sum + r.members, 0),
-    located: records.filter((r) => validCoordinates(r.coords)).length,
-    issues: records.filter((r) => r.issue).length,
+    families: visible.length,
+    members: visible.reduce(
+      (sum, r) =>
+        sum + (Number.isInteger(r.members) && r.members > 0 ? r.members : 0),
+      0,
+    ),
+    located: visible.filter(visibleMapSpot).length,
+    issues: visible.filter((r) => r.issue).length,
   };
+}
+export function residentSearchText(p) {
+  return [p?.name, p?.ko, p?.address]
+    .filter((v) => typeof v === "string")
+    .join(" ")
+    .toLowerCase();
+}
+/** An unavailable/disconnected route must not abort the rest of the map. */
+export function residentRoute(p, router) {
+  if (!visibleMapSpot(p) || typeof router !== "function") return null;
+  try {
+    const path = router(p.coords);
+    return Array.isArray(path) &&
+      path.length > 1 &&
+      path.every(validCoordinates)
+      ? path
+      : null;
+  } catch {
+    console.warn("[KAF residents] Route unavailable; skipped.");
+    return null;
+  }
 }

@@ -1,0 +1,151 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "11560-18268-507451",
+        "address": "서울특별시 영등포구 신길동 186-356",
+        "heightM": 5,
+        "name": "",
+        "block": "",
+        "registerId": "20537",
+        "heightSource": {
+          "kind": "user-assumption",
+          "reference": "User request 2026-10-18: provisional height; not measured"
+        },
+        "role": "mosque",
+        "footprintSource": {
+          "kind": "official-gis",
+          "reference": "VWorld AL_D010_11_20261009 / 11560-18268-507451"
+        },
+        "footprintMatch": "coordinate candidate; road-number match pending",
+        "modelDimensionsSource": {
+          "kind": "user-floor-plan",
+          "reference": "Planner 5D screenshots provided 2026-10-21",
+          "floor1M": [
+            14.52,
+            5.28
+          ],
+          "floor2M": [
+            14.9,
+            5.86
+          ],
+          "heightM": 5,
+          "heightAssumed": true
+        }
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.91482543175131,
+              37.51312830245341
+            ],
+            [
+              126.91478316550042,
+              37.51309691675058
+            ],
+            [
+              126.91474897142808,
+              37.51312743541858
+            ],
+            [
+              126.91473993026844,
+              37.51312094160274
+            ],
+            [
+              126.91466689975849,
+              37.51318614710375
+            ],
+            [
+              126.91471594723151,
+              37.5132221058828
+            ],
+            [
+              126.91482543175131,
+              37.51312830245341
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "11560-18329-519019",
+        "address": "서울특별시 영등포구 신길동 186-288",
+        "heightM": 10,
+        "name": "",
+        "block": "",
+        "registerId": "20486",
+        "heightSource": {
+          "kind": "user-assumption",
+          "reference": "User request 2026-10-18: provisional height; not measured"
+        },
+        "role": "building",
+        "footprintSource": {
+          "kind": "official-gis",
+          "reference": "VWorld AL_D010_11_20261009 / 11560-18329-519019"
+        },
+        "footprintMatch": "register 11560-20486 matched"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              126.91474607464781,
+              37.51300145596558
+            ],
+            [
+              126.91477566137763,
+              37.512974204531815
+            ],
+            [
+              126.91473745533858,
+              37.512953003053426
+            ],
+            [
+              126.91474345789129,
+              37.51294624998936
+            ],
+            [
+              126.91470693614235,
+              37.51292595073474
+            ],
+            [
+              126.91470988070859,
+              37.51292270931131
+            ],
+            [
+              126.91462928656568,
+              37.51287787053271
+            ],
+            [
+              126.91461036974266,
+              37.51290182312356
+            ],
+            [
+              126.91457842635549,
+              37.51294225436032
+            ],
+            [
+              126.91469518289254,
+              37.51300520275682
+            ],
+            [
+              126.9147373900393,
+              37.513009405384715
+            ],
+            [
+              126.91474607464781,
+              37.51300145596558
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

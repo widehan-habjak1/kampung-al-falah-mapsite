@@ -1,0 +1,58 @@
+{
+  "checkedAt": "2026-11-04T08:58:45.006121+00:00",
+  "name": "국회의사당 본관 / National Assembly of the Republic of Korea",
+  "address": "서울특별시 영등포구 의사당대로 1",
+  "spotId": "place-national-assembly",
+  "surveyId": "vworld-lod4-national-assembly",
+  "markerCoordinates": [
+    126.9141453615,
+    37.5319057267
+  ],
+  "markerPolicy": "Anchor at dome centre from highest native vertices; not a surveyed entrance",
+  "modelId": "B001DS48234822_00",
+  "sourceUrl": "https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Seoul/Yeongdeungpo-gu/B_4_92_72.b3dm",
+  "sourceSha256": "e5068ceaee348cc561cb3c8442b2beae1a8af0e1326a553b14683d98ed8c47c7",
+  "heightM": 66.52375706657767,
+  "sourceRegistryHeights": [
+    {
+      "id": "11560-26160-512847",
+      "heightM": 28.0,
+      "coverage": 0.99252
+    }
+  ],
+  "replacedRegistryIds": [
+    "11560-26160-512847"
+  ],
+  "geometry": {
+    "vertices": 2045,
+    "triangles": 1166,
+    "method": "Original LoD4 triangles and coordinates preserved. Common minimum ellipsoid altitude translated to map ground; no scaling or procedural dome replacement."
+  },
+  "facade": "KAF procedural stone and glazing; copper-green dome. Original dome normals smoothed using coincident geometry positions. Window pattern is an interpretation of official reference photos.",
+  "references": [
+    "https://english.visitkorea.or.kr/svc/contents/contentsView.do?menuSn=351&vcontsId=111256",
+    "https://korean.visitseoul.net/attractions1/국회의사당/KOP005763",
+    "https://data.si.re.kr/photo/06T00305Da82000"
+  ],
+  "satellite": {
+    "source": "VWorld Satellite WMTS",
+    "z": 18,
+    "columns": [
+      223487,
+      223488
+    ],
+    "rows": [
+      101546,
+      101547
+    ],
+    "captureDateVerified": false,
+    "purpose": "Roof/dome placement and building orientation"
+  },
+  "kakaoSkyview": "Attempted via web search; inaccessible, not verified",
+  "limitations": [
+    "Native complete-mesh extent 66.524 m is distinct from the 28 m registry block height; source registry fields unchanged.",
+    "Window pattern and facade finishes use the KAF style, not a measured current facade survey.",
+    "Satellite and reference photo capture dates are not assumed current; Seoul Institute reference is dated February 2020.",
+    "Offline geometry checked; live browser interaction not inspected in this run."
+  ]
+}

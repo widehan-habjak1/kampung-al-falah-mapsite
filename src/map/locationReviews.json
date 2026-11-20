@@ -1,0 +1,68 @@
+{
+  "preferredMap": "Kakao Map",
+  "comparisonMap": "Naver Map",
+  "method": "Direct public website search; no API credentials required. Identity/address checks do not verify polygon corners.",
+  "checkedAt": "2026-10-23",
+  "blockedReason": "Naver Place search displayed a service access restriction during the next query (장훈고등학교). No further Naver queries attempted.",
+  "reviews": [
+    {
+      "ids": [
+        "11560-18550-507350"
+      ],
+      "query": "영등포역",
+      "provider": "Naver Map",
+      "status": "identity-found",
+      "observedName": "영등포역 (고속철도)",
+      "observedAddress": "서울 영등포구 경인로 846, 3층",
+      "url": "https://map.naver.com/p/search/%EC%98%81%EB%93%B1%ED%8F%AC%EC%97%AD/place/19546238",
+      "footprintVerified": false,
+      "note": "Station POI identifies the station complex, not the exact footprint or individual station/retail volumes."
+    },
+    {
+      "ids": [
+        "11560-121907-496012",
+        "11560-121905-514711"
+      ],
+      "query": "서울 영등포구 신길동 189-35",
+      "provider": "Naver Map",
+      "status": "address-and-name-match",
+      "observedName": "희희낙락MAISON",
+      "observedAddress": "서울특별시 영등포구 신길동 189-35",
+      "observedRoadAddress": "신길로60다길 9",
+      "footprintVerified": false,
+      "evidence": "local-data/location-references/naver-singil-189-35.png",
+      "url": "https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EC%98%81%EB%93%B1%ED%8F%AC%EA%B5%AC%20%EC%8B%A0%EA%B8%B8%EB%8F%99%20189-35"
+    },
+    {
+      "ids": [
+        "11590-80021-524500",
+        "11590-80022-524509"
+      ],
+      "query": "서울 동작구 상도동 299-80",
+      "provider": "Naver Map",
+      "status": "address-match",
+      "observedAddress": "서울특별시 동작구 상도동 299-80",
+      "observedRoadAddress": "국사봉길 86-7",
+      "footprintVerified": false,
+      "evidence": "local-data/location-references/naver-sangdo-299-80.png",
+      "url": "https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EB%8F%99%EC%9E%91%EA%B5%AC%20%EC%83%81%EB%8F%84%EB%8F%99%20299-80"
+    },
+    {
+      "ids": [
+        "11560-23151-109990",
+        "11560-22437-508202",
+        "11560-22430-508315"
+      ],
+      "query": "서울우신초등학교",
+      "provider": "Kakao Map / Skyview",
+      "status": "address-match",
+      "observedName": "서울우신초등학교",
+      "observedAddress": "서울 영등포구 신길로 190",
+      "observedParcelAddress": "신길동 210",
+      "checkedAt": "2026-10-24",
+      "url": "https://place.map.kakao.com/7937912",
+      "footprintVerified": false,
+      "note": "Public identity/address found and campus viewed in Skyview. Individual polygon corners and small ancillary structures remain unverified."
+    }
+  ]
+}

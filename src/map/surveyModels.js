@@ -28,10 +28,10 @@ export function normalizeBuildingSurveys(input) {
   if (
     input?.type !== "FeatureCollection" ||
     !Array.isArray(input.features) ||
-    input.features.length > 10000
+    input.features.length > 50000
   ) {
     throw Error(
-      "Expected a WGS84 GeoJSON FeatureCollection of up to 10,000 buildings.",
+      "Expected a WGS84 GeoJSON FeatureCollection of up to 50,000 buildings.",
     );
   }
   if (input.crs && !JSON.stringify(input.crs).match(/4326|CRS84/))
@@ -67,12 +67,40 @@ export function normalizeBuildingSurveys(input) {
       buildingId: buildingKey(p.address),
       role: p.role || "building",
       heightM: p.heightM,
+      floors: p.floors || null,
+      mainUseCode: p.mainUseCode || null,
+      mainUseName: p.mainUseName || null,
+      pnu: p.pnu || null,
       geometry,
       footprintSource: p.footprintSource,
       heightSource: p.heightSource,
       block: p.block || null,
       name: p.name || "",
       registerId: p.registerId || null,
+      gisId: p.gisId || null,
+      undergroundFloors: p.undergroundFloors ?? null,
+      buildingAreaM2: p.buildingAreaM2 ?? null,
+      grossFloorAreaM2: p.grossFloorAreaM2 ?? null,
+      siteAreaM2: p.siteAreaM2 ?? null,
+      structureCode: p.structureCode || null,
+      structureName: p.structureName || null,
+      approvalDate: p.approvalDate || null,
+      dataDate: p.dataDate || null,
+      attributeSource: p.attributeSource || null,
+      apiId: p.apiId || null,
+      apiFetchedAt: p.apiFetchedAt || null,
+      apiFilledFields: p.apiFilledFields || [],
+      heightCheckedAt: p.heightCheckedAt || null,
+      heightApiStatus: p.heightApiStatus || null,
+      buildingPropertiesSource: p.buildingPropertiesSource || null,
+      buildingPropertiesCheckedAt: p.buildingPropertiesCheckedAt || null,
+      buildingPropertiesHeightStatus: p.buildingPropertiesHeightStatus || null,
+      registerSource: p.registerSource || null,
+      registerCheckedAt: p.registerCheckedAt || null,
+      registerHeightStatus: p.registerHeightStatus || null,
+      buildingRegisterPk: p.buildingRegisterPk || null,
+      modelHeightM: p.modelHeightM || null,
+      modelHeightSource: p.modelHeightSource || null,
     };
   });
 }

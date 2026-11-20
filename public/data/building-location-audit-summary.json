@@ -1,0 +1,56 @@
+{
+  "createdAt": "2026-10-23T10:35:58.728009+00:00",
+  "preferredMap": "Naver Map; Kakao Map comparison accepted",
+  "scope": {
+    "bounds": [
+      [
+        126.895,
+        37.495
+      ],
+      [
+        126.944,
+        37.54
+      ]
+    ],
+    "extraBounds": [
+      [
+        126.923,
+        37.4848,
+        126.9239,
+        37.4856
+      ]
+    ],
+    "yeouidoView": {
+      "center": [
+        126.926,
+        37.5285
+      ],
+      "zoom": 14.6,
+      "pitch": 50,
+      "bearing": -25
+    }
+  },
+  "summary": {
+    "totalBuildings": 33704,
+    "uniquePublicAddresses": 26949,
+    "geometryProblems": 2,
+    "duplicateFootprints": 2,
+    "positionStatuses": {
+      "not-checked": 33699,
+      "address-and-name-match": 2,
+      "address-match": 2,
+      "identity-found": 1
+    },
+    "websiteSearchesReviewed": 3,
+    "recordsWithIdentityOrAddressObservation": 5,
+    "footprintsVisuallyVerified": 0,
+    "uniqueFootprints": 33702
+  },
+  "websiteReviewBlocker": "Naver Place search displayed a service access restriction during the next query (장훈고등학교). No further Naver queries attempted.",
+  "limitations": [
+    "Address points can identify parcels or entrances, not exact building corners.",
+    "A shared parcel address does not prove the position of each separate building.",
+    "No footprint is marked visually verified by an address geocoding result.",
+    "Geometry is never moved automatically to an address point."
+  ]
+}

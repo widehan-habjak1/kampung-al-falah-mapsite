@@ -1,0 +1,14 @@
+{
+  "source": "VWorld Data API 2.0 / LT_C_BLDGINFO / height",
+  "fetchedAt": "2026-10-24T01:29:11.865031+00:00",
+  "apiObjects": 37544,
+  "apiPositiveHeights": 11053,
+  "counts": {
+    "matched": 33693,
+    "positiveOfficial": 11053,
+    "apiMissing": 23355,
+    "unmatched": 11,
+    "heightUnavailable": 22651
+  },
+  "policy": "Only positive official heights, API identity plus polygon IoU >= .90, no floor multiplication or assumed height. A zero API value never erases an existing positive documented registry height. Unavailable heights remain null in display; original geometry unchanged."
+}

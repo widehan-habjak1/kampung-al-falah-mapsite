@@ -1,0 +1,72 @@
+{
+  "checkedAt": "2026-11-04T07:45:17.984523+00:00",
+  "scope": "East of Yeongdeungpo station to Yeongdeungpo Park; LaR Park 101/102 and railway corridor",
+  "models": [
+    {
+      "modelId": "11901873",
+      "label": "101",
+      "sourceUrl": "https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Seoul/Yeongdeungpo-gu/B_4_60_63.b3dm",
+      "heightM": 59.985935791395605,
+      "baseEllipsoidM": 14.08337459154427,
+      "vertices": 1528,
+      "triangles": 714,
+      "heightPolicy": "Native mesh vertical extent, no scaling, no transfer from adjacent registry"
+    },
+    {
+      "modelId": "11901919",
+      "label": "102",
+      "sourceUrl": "https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Seoul/Yeongdeungpo-gu/B_4_61_63.b3dm",
+      "heightM": 54.661906032823026,
+      "baseEllipsoidM": 13.462483175098896,
+      "vertices": 637,
+      "triangles": 312,
+      "heightPolicy": "Native mesh vertical extent, no scaling, no transfer from adjacent registry"
+    }
+  ],
+  "renderer": "Native geometry / procedural KAF apartment facade tiles. White-grey wall, brick accents, muted glass, blank cores and concrete roofs. Native atlas is evidence, not rendered imagery.",
+  "footprintMethod": "Union of horizontally projected native triangles; height and footprint come from exactly the same native model. Identity coverage = 1, not nearest-neighbour matching.",
+  "suppressedRegistryIds": [
+    "11560-21140-509140",
+    "11560-7670-497035"
+  ],
+  "satellite": {
+    "source": "VWorld Satellite WMTS",
+    "z": 18,
+    "columns": [
+      223484,
+      223485,
+      223486
+    ],
+    "rows": [
+      101561,
+      101562
+    ],
+    "captureDateVerified": false,
+    "purpose": "Verify public railway alignment and towers beside park. No imagery redistributed in rendered map."
+  },
+  "references": [
+    {
+      "url": "https://map.kakao.com/?q=%EC%98%81%EB%93%B1%ED%8F%AC%EC%97%AD&map_type=TYPE_SKYVIEW",
+      "status": "Attempted; not accessible through web tool; not claimed as verified"
+    },
+    {
+      "url": "https://www.job-post.co.kr/news/articleView.html?idxno=31651",
+      "role": "Indexed exterior image and caption; article returns 403 on direct open"
+    },
+    {
+      "url": "https://kbland.kr/se/otd/105113",
+      "role": "Indexed exterior image of LaR Park showing grey/white and orange accents"
+    },
+    {
+      "url": "https://data.si.re.kr/photo/02t01202ac3000",
+      "role": "Primary Seoul Institute historical photo for railway/park context, February 2000; not current imagery"
+    }
+  ],
+  "limitations": [
+    "Window rhythm and small facade details are KAF interpretations from native UV observations and indexed exterior references.",
+    "Railway centrelines manually digitized from georeferenced satellite imagery; not surveyed track geometry. Ballast, sleeper and catenary dimensions are illustrative.",
+    "Satellite capture date unknown. Kakao Skyview not verified.",
+    "Common map ground datum differs from native ellipsoid altitude; individual model bases translated to ground without scaling.",
+    "Live browser scene not inspected; geometry, heights, duplicate suppression, ground-level rails and build verified locally."
+  ]
+}

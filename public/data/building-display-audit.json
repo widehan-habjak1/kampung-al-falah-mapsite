@@ -1,0 +1,25 @@
+{
+  "scope": "Official Yeongdeungpo-gu boundary 11560",
+  "boundary": "yeongdeungpo-boundary.geojson",
+  "sourceFeatures": 28566,
+  "allSourceHeights": {
+    "official-gis": 9123,
+    "vworld-3d-model": 9654,
+    "estimated-floors": 5295,
+    "estimated-typology": 4494
+  },
+  "visibleBeforeCuratedSizeExceptions": 25704,
+  "visibleHeights": {
+    "official-gis": 8987,
+    "vworld-3d-model": 9445,
+    "estimated-floors": 4958,
+    "estimated-typology": 2314
+  },
+  "facades": {
+    "native-texture-colour": 10181,
+    "typology-interpretation": 15521,
+    "photo-observation": 2
+  },
+  "flatVisibleFootprints": 0,
+  "smallStructuresDeferred": 2861
+}

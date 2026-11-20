@@ -1,0 +1,20 @@
+{
+  "source": "VWorld native 3D Tiles",
+  "layer": "lod4",
+  "checkedAt": "2026-10-31T23:05:43.556306+00:00",
+  "applied": true,
+  "counts": {
+    "modelInstances": 23705,
+    "matchedBuildings": 10265,
+    "geometryOnlyMatches": 10265,
+    "heightsAdded": 38,
+    "totalBuildings": 28566,
+    "registryPositiveHeight": 9123,
+    "nativeModelHeightOnly": 9654,
+    "heightUnavailable": 9789,
+    "conflictingModelHeights": 0,
+    "attributeGeometryHeightDisagreement": 0,
+    "layerHeightsSuppliedTotal": 421
+  },
+  "policy": "Registry height untouched. Model height kept separately. Same-PNU IoU >=80%, otherwise >=90%; alternatively both footprints overlap >=80% with IoU >=65%. A unique dominant geometry match is required; ambiguous geometry or conflicting heights skipped. No floor multipliers or nearest-building assignments."
+}

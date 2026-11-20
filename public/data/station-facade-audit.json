@@ -1,0 +1,66 @@
+{
+  "source": "VWorld native LoD4 mesh and embedded KTX2 facade texture",
+  "tileUrl": "https://cdn.vworld.kr/TDServer/services/map4/TG9ENA/Seoul/Yeongdeungpo-gu/B_4_60_58.b3dm",
+  "modelId": "B001DS47644643_00",
+  "tdId": "g62890045870700332135867500",
+  "baseEllipsoidM": 9.151748752221465,
+  "heightM": 65.1763624753803,
+  "verticalPlacement": "Common model minimum translated to map ground; no vertical scaling",
+  "verifiedAt": "2026-11-04T01:02:00.341018+00:00",
+  "sourceTileSha256": "57a8b0a17864ed7a90e5e2d8606dc8a838f74576323b910c43408f6c83b4afee",
+  "freshSourceMatchesCache": true,
+  "geometry": {
+    "vertices": 4238,
+    "triangles": 2276,
+    "texture": "2048x2048 native KTX2 transcoded to RGBA PNG; original UVs, flipY=false",
+    "renderedTexture": "Procedural KAF facade tiles, shared with city-wide diorama; original atlas retained as evidence only"
+  },
+  "replacesGisIds": [
+    "11560-18550-507350",
+    "11560-22889-454581",
+    "11560-20569-509287",
+    "11560-22128-508292"
+  ],
+  "matchingEvidence": "One native complex overlaps 99.8%, 99.9%, 92.0% of the three GIS footprints respectively. Whole complex rendered once; no per-block scaling.",
+  "limitations": [
+    "Source geometry, footprint positions and total 65.176 m span preserved; base is translated to map ground.",
+    "Face materials interpret native UV colours and normals; windows and sign positioning are stylized rather than a measured facade survey.",
+    "2026 reference articles include LOTTE-credited exterior photographs; article publication dates do not verify image capture dates.",
+    "One additional overlapping estimated shell is hidden on the same parcel; its GIS source remains untouched.",
+    "Offline geometry/material preview checked; live browser/WebGL scene not inspected in this run."
+  ],
+  "renderStyle": "KAF procedural diorama materials on unchanged native LoD4 geometry",
+  "updatedAt": "2026-11-04T01:24:25.083081+00:00",
+  "suppressedAdditionalRecord": {
+    "id": "11560-22128-508292",
+    "pnu": "1156010100106180496",
+    "heightUnavailable": true,
+    "nativeOverlapM2": 747,
+    "nativeFootprintCoverage": 0.342,
+    "reason": "Additional low estimated shell on the same station parcel, partially intersecting the native complex; suppressed from 3D display per user screenshot. Registry data not deleted."
+  },
+  "references": [
+    {
+      "url": "https://www.newsis.com/view/NISX20260901_0003771896",
+      "published": "2026-09-01",
+      "imageCredit": "LOTTE Department Store",
+      "captureDateVerified": false
+    },
+    {
+      "url": "https://dealsite.co.kr/articles/168228",
+      "published": "2026-09-01",
+      "imageCredit": "LOTTE Shopping",
+      "captureDateVerified": false
+    },
+    {
+      "url": "https://www.lotteshopping.com/store/main?cstrCd=0010",
+      "role": "official branch facade reference",
+      "captureDateVerified": false
+    },
+    {
+      "url": "https://data.visitkorea.or.kr/page/2908321",
+      "role": "primary tourism facade reference",
+      "captureDateVerified": false
+    }
+  ]
+}

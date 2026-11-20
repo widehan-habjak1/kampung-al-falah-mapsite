@@ -1,0 +1,895 @@
+/* Reference palette and layout: KAF community illustration. Map geography stays interactive. */
+.application .poi[data-category="home"],
+.application .kakao-poi[data-category="home"] {
+  border-color: #13c86f;
+  box-shadow:
+    0 0 0 3px #13c86f26,
+    0 3px 10px #174c3e1a;
+}
+.application .poi[data-selected="true"],
+.application .kakao-poi[data-selected="true"] {
+  border-color: #e8ac14;
+  background: #fff2aa;
+  color: #61450c;
+  box-shadow:
+    0 0 0 5px #ffc9334d,
+    0 4px 14px #795e1730;
+}
+.application {
+  --kaf-lime: #7bd84e;
+  --kaf-blue: #0751b8;
+  --kaf-mosque: #098da7;
+  --kaf-home: #20c673;
+  --kaf-school: #8987c6;
+  --kaf-civic: #ff9048;
+}
+.application #app {
+  position: relative;
+  display: block;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.application main {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.application .kampung-banner {
+  height: 142px;
+  flex: 0 0 142px;
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) 100px;
+  gap: 26px;
+  align-items: center;
+  padding: 10px clamp(24px, 7vw, 130px) 20px;
+  position: relative;
+  background: white;
+  border: 0;
+  z-index: 5;
+}
+.banner-logo {
+  display: block;
+  width: 100%;
+  height: 100px;
+  object-fit: contain;
+}
+.banner-title {
+  background: var(--kaf-lime);
+  border-radius: 32px;
+  padding: 12px 24px 16px;
+  text-align: center;
+}
+.banner-title h1 {
+  margin: 0;
+  color: white;
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(32px, 5.3vw, 84px);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.kampung-banner #languages {
+  position: absolute;
+  right: 20px;
+  bottom: 7px;
+  padding: 0;
+  border: 0;
+  background: white;
+}
+.kampung-banner #languages button {
+  padding: 3px 8px;
+  font-size: 9px;
+}
+.application .sidebar {
+  position: absolute;
+  left: 24px;
+  top: 166px;
+  z-index: 4;
+  width: 236px;
+  max-height: calc(100dvh - 280px);
+  overflow-y: auto;
+  padding: 15px;
+  display: block;
+  border: 1px solid #edf0e7;
+  border-radius: 18px;
+  background: #fffffff5;
+  box-shadow: 0 5px 24px #315b3c0b;
+}
+.application .sidebar > * {
+  flex-shrink: 0;
+}
+.application .sidebar .brand,
+.application .sidebar .intro,
+.application .sidebar .community-card,
+.application .sidebar .sidebar-foot {
+  display: none;
+}
+.application .sidebar .search {
+  display: flex;
+  margin: 0;
+  height: 39px;
+  border-radius: 10px;
+  background: #f4f8ef;
+}
+.application .sidebar .search input {
+  font-size: 11px;
+}
+.application .sidebar .section-label {
+  display: block;
+  margin: 18px 0 9px;
+  color: #6d7f89;
+  font-size: 8px;
+  letter-spacing: 1.5px;
+}
+.application #areas {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.application .area {
+  padding: 10px 9px;
+  border-radius: 11px;
+  min-height: 43px;
+  font-size: 11px;
+  justify-content: flex-start;
+  gap: 9px;
+}
+.application .area > span:not(.navicon) {
+  display: block;
+}
+.application .area.active {
+  background: var(--kaf-blue);
+  color: white;
+}
+.application .area small {
+  color: inherit;
+  opacity: 0.65;
+  font-size: 8px;
+  margin-top: 2px;
+}
+.application .area .navicon {
+  display: block;
+  font-size: 17px;
+  color: inherit;
+}
+.application #filters {
+  display: grid;
+}
+.application #filters label {
+  padding: 5px 0;
+  font-size: 10px;
+}
+.application #filters input {
+  width: 27px;
+  height: 16px;
+}
+.application #filters input::after {
+  width: 12px;
+  height: 12px;
+  top: 2px;
+  left: 2px;
+}
+.application #filters input:checked::after {
+  transform: translateX(11px);
+}
+.application .map-shell {
+  min-height: 0;
+  background: #fff;
+}
+.application .map-heading,
+.application .bottom-panel .legend {
+  display: none;
+}
+.application .map-badges {
+  left: 284px;
+  top: 75px;
+  font-size: 8px;
+  max-width: 360px;
+}
+.application .residents-toolbar {
+  top: 22px;
+  left: 284px;
+  flex-wrap: wrap;
+  max-width: 350px;
+  gap: 6px;
+  font-size: 9px;
+}
+.application .residents-toolbar button {
+  border: 0;
+  color: white;
+  background: var(--kaf-home);
+  border-radius: 20px;
+  padding: 10px 16px;
+}
+.application .weather-card {
+  top: 22px;
+  right: 24px;
+  left: auto;
+  width: auto;
+  border-radius: 15px;
+  border: 1px solid #e8eee2;
+  padding: 10px 14px;
+}
+.application .map-controls {
+  left: auto;
+  right: 24px;
+  top: 108px;
+  bottom: auto;
+  gap: 7px;
+}
+.application .lighting-control {
+  position: absolute;
+  top: 91px;
+  right: 82px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  border: 1px solid #e8eee2;
+  border-radius: 12px;
+  background: #fffffff0;
+  color: #42625d;
+  box-shadow: 0 3px 14px #153a3310;
+  font-size: 10px;
+}
+.application .lighting-control select {
+  border: 0;
+  border-radius: 7px;
+  padding: 5px;
+  background: #edf3ec;
+  color: #204e49;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.application .lighting-control select:focus-visible {
+  outline: 2px solid #087bde;
+  outline-offset: 2px;
+}
+.application:not([data-map-mode="three"]) .lighting-control {
+  display: none;
+}
+@media (max-width: 620px) {
+  .application .lighting-control {
+    top: 77px;
+    right: 64px;
+    padding: 5px 7px;
+  }
+  .application .lighting-control > span {
+    display: none;
+  }
+}
+.application .map-controls button {
+  border-radius: 10px;
+  background: #fff;
+  color: var(--kaf-blue);
+}
+.application .provider-switch {
+  left: 24px;
+  bottom: 66px;
+  border-radius: 12px;
+  border-color: #e5e9dd;
+  font-size: 9px;
+  max-width: 460px;
+}
+.application .provider-switch button {
+  border-radius: 8px;
+}
+.application .provider-switch button[aria-pressed="true"] {
+  background: var(--kaf-blue);
+}
+.application .bottom-panel {
+  left: 24px;
+  right: auto;
+  bottom: 22px;
+}
+.application .instructions {
+  border: 0;
+  font-size: 8px;
+  border-radius: 11px;
+  color: #6c7b80;
+}
+.illustrated-legend {
+  position: absolute;
+  right: 83px;
+  bottom: 26px;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  padding: 15px;
+  background: #fffffff3;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px #173f3c08;
+}
+.legend-row {
+  --legend-color: var(--kaf-blue);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--legend-color);
+}
+.legend-mosque {
+  --legend-color: var(--kaf-mosque);
+}
+.legend-home {
+  --legend-color: var(--kaf-home);
+}
+.legend-apartment {
+  --legend-color: #67bed9;
+}
+.legend-school {
+  --legend-color: var(--kaf-school);
+}
+.legend-civic {
+  --legend-color: var(--kaf-civic);
+}
+.legend-symbol {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+}
+.legend-symbol svg {
+  width: 33px;
+  height: 33px;
+}
+.legend-home .legend-symbol {
+  border-radius: 50%;
+  background: var(--kaf-home);
+  color: white;
+  padding: 5px;
+}
+.legend-home .legend-symbol svg {
+  width: 26px;
+  height: 26px;
+}
+.legend-caption {
+  min-width: 145px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--legend-color);
+  color: white;
+  text-align: center;
+  font-weight: 800;
+  font-size: 13px;
+}
+.application .detail-card {
+  z-index: 4;
+  top: 95px;
+  right: 81px;
+  width: 280px;
+  max-height: calc(100% - 115px);
+  border-radius: 18px;
+  border: 1px solid #e6ecdf;
+}
+.map-shell:has(.detail-card[style*="display: block"]) .illustrated-legend {
+  display: none;
+}
+.application footer {
+  position: relative;
+  flex: 0 0 48px;
+  height: 48px;
+  min-height: 48px;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: white;
+  border: 0;
+}
+.footer-location {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--kaf-blue);
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(17px, 2.2vw, 29px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.application footer > span {
+  font-size: 7px;
+  max-width: 230px;
+}
+.application footer button {
+  font-size: 8px;
+}
+.kakao-poi,
+.application .poi {
+  --place-color: var(--kaf-blue);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 18px;
+  border: 2px solid #fff;
+  background: white;
+  color: #294d53;
+  font-size: 10px;
+  box-shadow: 0 2px 8px #243b4b20;
+}
+.kakao-poi[data-category="home"],
+.poi[data-category="home"] {
+  --place-color: var(--kaf-home);
+}
+.kakao-poi[data-category="mosque"],
+.poi[data-category="mosque"] {
+  --place-color: var(--kaf-mosque);
+  background: var(--place-color);
+  color: white;
+  font-weight: 800;
+}
+.kakao-poi[data-category="school"],
+.poi[data-category="school"] {
+  --place-color: var(--kaf-school);
+}
+.kakao-poi[data-category="civic"],
+.poi[data-category="civic"] {
+  --place-color: var(--kaf-civic);
+}
+.kakao-poi[data-category="park"],
+.poi[data-category="park"] {
+  --place-color: #8fc843;
+}
+.kakao-poi .place-symbol,
+.application .poi > i {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+  background: var(--place-color);
+  margin: 0;
+}
+.place-symbol svg,
+.application .poi > i svg {
+  width: 19px;
+  height: 19px;
+}
+@media (max-width: 900px) {
+  .application .kampung-banner {
+    height: 112px;
+    flex-basis: 112px;
+    grid-template-columns: 68px minmax(0, 1fr) 68px;
+    gap: 13px;
+    padding: 8px 20px 20px;
+  }
+  .banner-logo {
+    height: 72px;
+  }
+  .banner-title {
+    border-radius: 24px;
+    padding: 14px 15px;
+  }
+  .banner-title h1 {
+    font-size: clamp(27px, 5.1vw, 48px);
+  }
+  .application .sidebar {
+    top: 134px;
+    left: 16px;
+    width: 205px;
+    padding: 12px;
+    max-height: calc(100dvh - 250px);
+  }
+  .application .residents-toolbar,
+  .application .map-badges {
+    left: 239px;
+    max-width: 220px;
+  }
+  .application #resident-count {
+    display: none;
+  }
+  .application .weather-card {
+    right: 16px;
+    padding: 8px;
+  }
+  .application .weather-card .weather-separator,
+  .application .weather-card div:last-child {
+    display: none;
+  }
+  .illustrated-legend {
+    right: 69px;
+    gap: 7px;
+    padding: 11px;
+  }
+  .legend-caption {
+    min-width: 110px;
+    font-size: 11px;
+    padding: 8px;
+  }
+  .legend-symbol,
+  .legend-symbol svg {
+    width: 27px;
+    height: 27px;
+  }
+  .application .map-controls {
+    right: 16px;
+  }
+  .application .detail-card {
+    right: 65px;
+    width: 260px;
+  }
+  .application footer > span {
+    display: none;
+  }
+  .application footer button {
+    margin-left: auto;
+  }
+}
+@media (max-width: 600px) {
+  .application .kampung-banner {
+    height: 94px;
+    flex-basis: 94px;
+    padding: 8px 12px 20px;
+    grid-template-columns: 47px minmax(0, 1fr) 47px;
+    gap: 8px;
+  }
+  .banner-logo {
+    height: 52px;
+  }
+  .banner-title {
+    padding: 13px 7px;
+    border-radius: 19px;
+  }
+  .banner-title h1 {
+    font-size: clamp(19px, 5.5vw, 31px);
+  }
+  .kampung-banner #languages {
+    right: 12px;
+    bottom: 1px;
+  }
+  .application .sidebar {
+    top: 107px;
+    left: 12px;
+    width: calc(100% - 24px);
+    padding: 8px;
+    max-height: none;
+    overflow: visible;
+    border-radius: 14px;
+  }
+  .application .sidebar .search {
+    height: 33px;
+  }
+  .application .sidebar .section-label,
+  .application #filters {
+    display: none;
+  }
+  .application #areas {
+    display: flex;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .application .area {
+    flex: 1;
+    min-width: 0;
+    min-height: 33px;
+    padding: 7px 6px;
+    font-size: 8px;
+    justify-content: center;
+  }
+  .application .area small,
+  .application .area .arrow,
+  .application .area .navicon {
+    display: none;
+  }
+  .application .residents-toolbar {
+    top: 112px;
+    left: 12px;
+  }
+  .application .residents-toolbar button {
+    padding: 8px 12px;
+    font-size: 9px;
+  }
+  .application .map-badges {
+    display: none;
+  }
+  .application .weather-card {
+    top: 111px;
+    right: 12px;
+    font-size: 8px;
+  }
+  .application .weather-card b {
+    font-size: 11px;
+  }
+  .application .weather-card > span {
+    font-size: 20px;
+  }
+  .application .map-controls {
+    right: 12px;
+    top: 178px;
+    gap: 5px;
+  }
+  .application .map-controls button {
+    width: 33px;
+    height: 33px;
+  }
+  .application #north {
+    height: 36px;
+  }
+  .illustrated-legend {
+    right: 12px;
+    bottom: 105px;
+    gap: 5px;
+    padding: 8px;
+    border-radius: 13px;
+  }
+  .legend-row {
+    gap: 6px;
+  }
+  .legend-caption {
+    min-width: 100px;
+    font-size: 9px;
+    padding: 7px 8px;
+    border-radius: 10px;
+  }
+  .legend-symbol,
+  .legend-symbol svg {
+    width: 21px;
+    height: 21px;
+  }
+  .legend-home .legend-symbol svg {
+    width: 18px;
+    height: 18px;
+  }
+  .application .provider-switch {
+    left: 12px;
+    bottom: 51px;
+    max-width: calc(100% - 24px);
+    padding: 5px;
+    font-size: 8px;
+  }
+  .application #kakao-status {
+    display: none;
+  }
+  .application .provider-switch button {
+    padding: 7px 10px;
+  }
+  .application .bottom-panel {
+    left: 12px;
+    bottom: 13px;
+  }
+  .application .instructions {
+    font-size: 7px;
+    gap: 4px;
+    padding: 8px;
+  }
+  .application .detail-card {
+    top: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 99px;
+    width: auto;
+    max-height: 49%;
+  }
+  .application .mosque-art {
+    height: 60px;
+  }
+  .application footer {
+    flex-basis: 38px;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 12px;
+  }
+  .footer-location {
+    font-size: 16px;
+    left: 12px;
+    transform: none;
+  }
+  .application footer button {
+    font-size: 7px;
+    max-width: 90px;
+  }
+}
+
+/* Separate translate/scale from the map engine's positioning transform. */
+.application .poi[data-label-visible],
+.kakao-poi[data-label-visible] {
+  transition:
+    opacity 260ms ease,
+    translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    scale 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    background-color 280ms ease,
+    box-shadow 320ms ease,
+    visibility 0s;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  visibility: visible;
+}
+.application .poi[data-label-visible="false"],
+.kakao-poi[data-label-visible="false"] {
+  opacity: 0;
+  translate: 0 10px;
+  scale: 0.94;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 220ms ease,
+    translate 260ms ease,
+    scale 260ms ease,
+    visibility 0s 260ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .application .poi[data-label-visible],
+  .kakao-poi[data-label-visible] {
+    transition: none;
+    translate: none;
+    scale: 1;
+  }
+}
+
+/* Distant locations keep their clickable icon; names expand at street scale. */
+.poi .place-name,
+.kakao-poi .place-name {
+  display: block;
+  max-width: 240px;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 1;
+  transition:
+    max-width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+.application .poi[data-label-compact="true"],
+.kakao-poi[data-label-compact="true"] {
+  gap: 0;
+  border-radius: 50%;
+  padding: 6px;
+}
+.poi[data-label-compact="true"] .place-name,
+.kakao-poi[data-label-compact="true"] .place-name {
+  max-width: 0;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .poi .place-name,
+  .kakao-poi .place-name {
+    transition: none;
+  }
+}
+
+.mosque-floor-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 23px 16px;
+}
+.mosque-floor-controls button {
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid #dce7dc;
+  background: #f3f7ee;
+  color: #164d48;
+  cursor: pointer;
+}
+.mosque-floor-controls button[aria-pressed="true"] {
+  background: #098da7;
+  color: white;
+  border-color: #098da7;
+}
+#mosque-floor-size {
+  margin-left: auto;
+  font-weight: 700;
+  color: #164d48;
+}
+#mosque-floor-note {
+  padding: 14px 23px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #48655b;
+}
+
+#interior-canvas {
+  height: clamp(240px, calc(90dvh - 270px), 500px);
+}
+
+/* Chosen spots keep their gold card and name at every zoom level. */
+.application .poi[data-selected="true"],
+.application .kakao-poi[data-selected="true"] {
+  border-color: #ffc32c;
+  box-shadow:
+    0 0 0 5px #ffc93366,
+    0 0 24px #ffce5577,
+    0 5px 18px #795e1740;
+  overflow: visible;
+}
+.spot-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 3;
+}
+.spot-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-size: 19px;
+  line-height: 1;
+  color: #ffd24d;
+  text-shadow:
+    0 0 7px #fff,
+    0 0 12px #ffb700;
+  pointer-events: none;
+}
+
+/* Cards animate independently of the geographic marker transform. */
+.application .detail-card[data-motion="opening"],
+.application .detail-card[data-motion="switching"],
+.application .detail-card[data-motion="closing"] {
+  will-change: transform, opacity;
+}
+.application .detail-card[data-motion="closing"] {
+  pointer-events: none;
+}
+
+/* Locally bundled Remix Icon SVGs inherit the existing KAF colours. */
+.kaf-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  vertical-align: -0.125em;
+  line-height: 1;
+}
+.kaf-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+.application .search > .kaf-icon {
+  font-size: 20px;
+}
+.search kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+}
+.area .navicon {
+  flex: 0 0 21px;
+  line-height: 1;
+}
+.area .navicon .kaf-icon {
+  vertical-align: middle;
+}
+.area .arrow .kaf-icon {
+  width: 1em;
+  height: 1em;
+}
+.map-controls button > .kaf-icon {
+  font-size: 22px;
+}
+.map-controls .compass .kaf-icon {
+  font-size: 23px;
+}
+#close-detail {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#close-detail > .kaf-icon {
+  font-size: 22px;
+}
+#weather-icon > svg {
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+}
+#sources {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#sources > .kaf-icon {
+  font-size: 15px;
+}

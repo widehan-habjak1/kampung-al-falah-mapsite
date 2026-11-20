@@ -71,15 +71,20 @@ input:focus-visible {
 }
 .brand-icon {
   width: 46px;
-  height: 49px;
-  border: 1.5px solid #176456;
-  border-radius: 15px 15px 6px 6px;
+  height: 46px;
+  flex-shrink: 0;
   font-size: 43px;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   line-height: 1;
+}
+.brand-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .brand-icon i {
   position: absolute;
@@ -398,6 +403,70 @@ header {
 #map {
   position: absolute;
   inset: 0;
+}
+#kakao-map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  isolation: isolate;
+}
+#kakao-map[hidden] {
+  display: none;
+}
+.provider-switch {
+  position: absolute;
+  left: 31px;
+  bottom: 70px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  max-width: min(500px, calc(100% - 50px));
+  padding: 6px;
+  border: 1px solid #d3ded3;
+  border-radius: 8px;
+  background: #fffffff2;
+  font-size: 10px;
+}
+.provider-switch button {
+  border: 0;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: #edf3ed;
+}
+.provider-switch button[aria-pressed="true"] {
+  background: #145d51;
+  color: white;
+}
+#kakao-status {
+  max-width: 280px;
+  color: #6c7f65;
+}
+.kakao-poi {
+  padding: 7px 10px;
+  border: 1px solid #8aad9b;
+  border-radius: 7px;
+  background: #fffffff5;
+  color: #15594d;
+  font-size: 11px;
+  box-shadow: 0 2px 7px #163d3420;
+  white-space: nowrap;
+}
+.kakao-poi:hover {
+  transform: translateY(-3px);
+  background: #fff0b4;
+}
+.kakao-mosque {
+  background: #145d51;
+  color: #fff1b0;
+  font-weight: 800;
+}
+.application[data-map-mode="kakao"] .map-shade {
+  display: none;
+}
+.application[data-map-mode="kakao"] [data-i="rotate"] {
+  display: none;
 }
 .map-shade {
   pointer-events: none;
@@ -1000,6 +1069,7 @@ dialog code {
   }
   .brand-icon {
     width: 43px;
+    height: 43px;
   }
   .area {
     padding: 12px;
@@ -1413,63 +1483,19 @@ dialog code {
   background: #fff;
   z-index: 1;
 }
-.survey-toolbar {
-  position: absolute;
-  left: 31px;
-  top: 213px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  max-width: 480px;
-  padding: 10px 12px;
-  background: #fffffff2;
-  border: 1px solid #e0e7d7;
-  border-radius: 7px;
-  font-size: 9px;
-  color: #6c7f65;
-}
-.survey-toolbar label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-.survey-toolbar button {
-  border: 1px solid #c5d7be;
-  border-radius: 4px;
-  background: #f5f8ef;
-  padding: 5px 8px;
-  font-size: 9px;
-  color: #3e7257;
-}
-#survey-model-status {
-  width: 100%;
-  font-size: 8px;
-  color: #9c7935;
-}
 .outside-marker {
   border-color: #b39348;
   background: #fff4ce;
-}
-@media (max-width: 760px) {
-  .survey-toolbar {
-    left: 18px;
-    top: 305px;
-    right: 14px;
-    padding: 8px;
-    font-size: 8px;
-    max-width: 200px;
-  }
-  .survey-toolbar button {
-    font-size: 8px;
-  }
-  #survey-model-status {
-    font-size: 7px;
-  }
 }
 .provisional-marker {
   border: 1px dashed #bd9541;
   background: #fff3cf;
   color: #916b23;
 }
+
+/* Native SDK shares the KAF map shell; its globals stay in an iframe. */
+#vworld-map { position: absolute; inset: 0; z-index: 0; isolation: isolate; }
+#vworld-map[hidden], #vworld-theme[hidden] { display: none; }
+.application[data-map-mode="vworld"] .map-shade { display: none; }
+
+.application[data-map-mode="three"] .map-shade { display: none; }

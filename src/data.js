@@ -1,8 +1,6 @@
+import coverage from "./mapCoverage.json";
 export const CENTER = [126.9147442, 37.5131264];
-export const BOUNDS = [
-  [126.895, 37.495],
-  [126.931, 37.522],
-];
+export const BOUNDS = coverage.bounds;
 export const mosque = {
   id: "masjid",
   type: "mosque",
@@ -23,9 +21,9 @@ export const facilityTips = {
     en: "Watch for school zones. Visitor entry requires school permission.",
   },
   police: {
-    id: "Untuk keadaan darurat hubungi 112. Informasi lokasi ini berasal dari OpenStreetMap.",
-    ko: "긴급 신고는 112입니다. 위치 정보는 OpenStreetMap에서 가져왔습니다.",
-    en: "For emergencies call 112. Location supplied by OpenStreetMap.",
+    id: "Untuk keadaan darurat hubungi 112. Konfirmasi pintu masuk melalui Kakao Map.",
+    ko: "긴급 신고는 112입니다. 출입구는 카카오맵에서 확인하세요.",
+    en: "For emergencies call 112. Confirm the entrance using Kakao Map.",
   },
   hospital: {
     id: "Periksa jam operasional dan layanan sebelum berkunjung. Untuk darurat medis hubungi 119.",

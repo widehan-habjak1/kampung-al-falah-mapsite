@@ -1,0 +1,47 @@
+{
+  "11560-8007-44437": {
+    "name": "삼환아파트 102동",
+    "reviewedAt": "2026-10-23",
+    "method": "Manual comparison of GIS position/footprint with labelled VWorld 102동 model",
+    "reference": "local-data/facade-references/samhwan-102-vworld.png",
+    "source": "VWorld native LoD4 rendered imagery, viewed through WebGL API 3.0",
+    "confidence": "visible-elevations-only",
+    "observations": [
+      "Off-white walls",
+      "Dark vertical window/balcony bays",
+      "Broad blank end elevations",
+      "Reddish-brown pitched roof sections"
+    ],
+    "limitations": "Visible surfaces reviewed only. Colors and window rhythm are approximations; pitched roof geometry and hidden elevations are not reconstructed. No original mesh or photograph UV was downloaded.",
+    "style": {
+      "wall": "#e4e5dc",
+      "roof": "#844b3d",
+      "glass": "#566570",
+      "accent": "#bdc7c3",
+      "pattern": "samhwan",
+      "blankEnds": true
+    },
+    "summaryId": "Dinding putih, bidang jendela vertikal gelap, ujung tertutup, atap cokelat. Bentuk atap miring dan sisi tersembunyi belum direkonstruksi."
+  },
+  "11560-21999-507842": {
+    "name": "학교법인 장훈학원 3동",
+    "reviewedAt": "2026-10-23",
+    "method": "Manual comparison of selected GIS footprint with VWorld imagery at the same school block",
+    "reference": "local-data/facade-references/janghun-3-vworld.png",
+    "source": "VWorld native LoD4 rendered imagery, viewed through WebGL API 3.0",
+    "confidence": "roof-and-visible-color-only",
+    "observations": [
+      "Weathered light tan/gray flat roof with pale coping",
+      "Reddish end structures",
+      "Dark horizontal glazing visible on a heavily shaded elevation"
+    ],
+    "limitations": "Facade is strongly shaded. Exact wall color, number of windows and hidden elevations are not verified; window rhythm remains a typology approximation. Six floors and height remain GIS attributes, not counts inferred from the image.",
+    "style": {
+      "wall": "#8c5947",
+      "roof": "#b4ad98",
+      "glass": "#69767a",
+      "accent": "#d4cbb5"
+    },
+    "summaryId": "Atap abu-krem dan elemen merah ditinjau. Fasad berbayang: jumlah serta detail jendela belum terverifikasi."
+  }
+}

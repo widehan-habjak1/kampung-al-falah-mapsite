@@ -1,0 +1,44 @@
+{
+  "bounds": [
+    [
+      126.87792833332011,
+      37.48500158684076
+    ],
+    [
+      126.94988656097485,
+      37.55626946291085
+    ]
+  ],
+  "extraBounds": [],
+  "yeouidoView": {
+    "center": [
+      126.926,
+      37.5285
+    ],
+    "zoom": 14.6,
+    "pitch": 50,
+    "bearing": -25
+  },
+  "boundary": "data/yeongdeungpo-boundary.geojson",
+  "administrativeCode": "11560",
+  "scope": "Yeongdeungpo-gu official administrative boundary",
+  "allView": {
+    "center": [
+      126.91390744714748,
+      37.5206355248758
+    ],
+    "zoom": 13.6,
+    "pitch": 45,
+    "bearing": -20
+  },
+  "navigationBounds": [
+    [
+      126.86792833332011,
+      37.47300158684076
+    ],
+    [
+      126.95988656097485,
+      37.566269462910846
+    ]
+  ]
+}

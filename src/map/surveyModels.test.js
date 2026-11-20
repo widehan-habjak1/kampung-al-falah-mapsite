@@ -63,3 +63,31 @@ test("source CRS is not silently interpreted as longitude and latitude", () => {
   f.crs = { type: "name", properties: { name: "EPSG:5186" } };
   assert.throws(() => normalizeBuildingSurveys(f), /4326/);
 });
+
+test("official attributes and their sources survive normalization for building cards", () => {
+  const data = fixture(12);
+  Object.assign(data.features[0].properties, {
+    buildingAreaM2: 120.5,
+    grossFloorAreaM2: 482,
+    siteAreaM2: 200,
+    floors: 4,
+    undergroundFloors: 1,
+    structureName: "철근콘크리트구조",
+    apiId: "LT_C_BLDGINFO.example",
+    apiFetchedAt: "2026-10-23T00:00:00Z",
+    registerSource: "국토교통부 건축HUB / getBrTitleInfo / heit",
+    registerCheckedAt: "2026-10-24T00:00:00Z",
+    registerHeightStatus: "positive",
+    buildingRegisterPk: "synthetic-pk",
+  });
+  const [record] = normalizeBuildingSurveys(data);
+  assert.equal(record.buildingAreaM2, 120.5);
+  assert.equal(record.grossFloorAreaM2, 482);
+  assert.equal(record.siteAreaM2, 200);
+  assert.equal(record.undergroundFloors, 1);
+  assert.equal(record.apiId, "LT_C_BLDGINFO.example");
+  assert.equal(record.heightM, 12);
+  assert.equal(record.buildingRegisterPk, "synthetic-pk");
+  assert.equal(record.registerHeightStatus, "positive");
+  assert.equal(record.registerCheckedAt, "2026-10-24T00:00:00Z");
+});

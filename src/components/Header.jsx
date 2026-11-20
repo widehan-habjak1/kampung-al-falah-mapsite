@@ -1,22 +1,25 @@
 export default function Header() {
   return (
-    <header>
-      <div className="breadcrumb">
-        <span>⌂</span> <span>Kampung Al-Falah</span>
-        <span>/</span>
-        <b data-i="map">Peta interaktif</b>
+    <header className="kampung-banner">
+      <img
+        className="banner-logo ikmi-logo"
+        src="/assets/ikmi.png"
+        alt="IKMI Korea"
+      />
+      <div className="banner-title">
+        <h1>Kampung Al-Falah</h1>
       </div>
-      <div className="header-actions">
-        <span className="live-badge">
-          <i></i> LIVE MAP
-        </span>
-        <div id="languages">
-          <button className="selected" data-lang="id">
-            ID
-          </button>
-          <button data-lang="ko">한국어</button>
-          <button data-lang="en">EN</button>
-        </div>
+      <img
+        className="banner-logo ciss-logo"
+        src="/assets/ciss.jpg"
+        alt="Center of Islamic Studies Seoul"
+      />
+      <div id="languages" aria-label="Bahasa / 언어 / Language">
+        <button className="selected" data-lang="id">
+          ID
+        </button>
+        <button data-lang="ko">한국어</button>
+        <button data-lang="en">EN</button>
       </div>
     </header>
   );

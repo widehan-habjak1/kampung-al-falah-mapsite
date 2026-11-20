@@ -1,0 +1,13 @@
+{
+  "source": "VWorld native LoD4 embedded KTX2 texture UV samples",
+  "checkedAt": "2026-10-31T23:07:50.669804+00:00",
+  "counts": {
+    "modelsRead": 23705,
+    "ambiguousSkipped": 1,
+    "matchedFootprints": 10210,
+    "modelsWithTextureObservations": 23338,
+    "sourceFeatures": 28566
+  },
+  "method": "Per-model UV samples; vertical walls separated from upper horizontal roof faces. Dominant sampled colours matched to the exact GIS footprint by unique polygon overlap. No nearest-neighbour transfer.",
+  "limitations": "Colour observations only, not reproduced photo textures. Window rhythm, hidden elevations and roof shape remain procedural interpretations. No Kakao Roadview or KAF browser verification performed in this run."
+}
