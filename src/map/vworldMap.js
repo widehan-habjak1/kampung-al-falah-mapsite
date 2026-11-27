@@ -2,6 +2,7 @@ import { visibleMapSpot } from "../residents.js";
 import { planSpotOrbit } from "./spotOrbit.js";
 import { vworldFrameRuntime } from "./vworldFrameRuntime.js";
 import { placeCategory, placeIcon } from "./placeIcons.js";
+import { facilityDisplayName } from "../data.js";
 
 const markerCss = `
 html,body,#vmap{margin:0;width:100%;height:100%;overflow:hidden;background:#edf2e9;font-family:Arial,sans-serif}
@@ -108,7 +109,7 @@ export function mountVWorldMap(
           surveyId: p.surveyId,
           kind: placeCategory(p),
           icon: placeIcon(placeCategory(p)),
-          label: lang === "ko" ? p.ko || p.name : p.name,
+          label: lang === "ko" ? p.ko || p.name : facilityDisplayName(p, lang),
         })),
       });
     },

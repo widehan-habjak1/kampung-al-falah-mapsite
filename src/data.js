@@ -1,6 +1,59 @@
 import coverage from "./mapCoverage.json";
 export const CENTER = [126.9147442, 37.5131264];
 export const BOUNDS = coverage.bounds;
+export const neighborhoodFacilities = [
+  {
+    id: "daesin-market",
+    type: "facility",
+    localizedName: true,
+    name: "Pasar Daesin",
+    ko: "대신시장",
+    en: "Daesin Market",
+    coords: [126.917586, 37.511071],
+    address: "서울특별시 영등포구 도신로60길 7",
+  },
+  {
+    id: "times-square",
+    type: "facility",
+    localizedName: true,
+    name: "Times Square",
+    ko: "타임스퀘어",
+    coords: [126.9042788, 37.5176343],
+    address: "서울특별시 영등포구 영중로 15",
+  },
+  {
+    id: "singil-station",
+    type: "facility",
+    localizedName: true,
+    name: "Stasiun Singil",
+    ko: "신길역",
+    en: "Singil Station",
+    coords: [126.9172249, 37.5170318],
+    address: "서울특별시 영등포구 영등포로 327",
+    description: {
+      id: "Stasiun transit Jalur 1 dan 5. Pin berada di sisi Jalur 1.",
+      ko: "1·5호선 환승역입니다. 지도 표시는 1호선 쪽입니다.",
+      en: "Transfer station for lines 1 and 5. The pin marks the Line 1 side.",
+    },
+  },
+  {
+    id: "daiso-daesin-market",
+    type: "facility",
+    localizedName: true,
+    name: "Daiso Cabang Pasar Daesin",
+    ko: "다이소 대신시장점",
+    en: "Daiso Daesin Market Branch",
+    coords: [126.9169545, 37.5124994],
+    address: "서울특별시 영등포구 도신로 235 지하 1층",
+  },
+];
+export function facilityDisplayName(place, lang) {
+  if (place.localizedName) {
+    if (lang === "ko") return place.ko || place.name;
+    if (lang === "en") return place.en || place.name;
+  }
+  return place.name;
+}
 export const mosque = {
   id: "masjid",
   type: "mosque",

@@ -50,7 +50,14 @@ import {
   disposeBuilding,
 } from "./assumedModels.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { CENTER, BOUNDS, mosque, facilityTips } from "../data.js";
+import {
+  CENTER,
+  BOUNDS,
+  mosque,
+  facilityTips,
+  neighborhoodFacilities,
+  facilityDisplayName,
+} from "../data.js";
 import coverage from "../mapCoverage.json";
 import { YEONGDEUNGPO_STATION, isStationBuilding } from "./stationModel.js";
 import { createDetailMotion, createSpotJourney } from "./spotMotion.js";
@@ -187,7 +194,7 @@ export function mountKampungMap(root) {
     lightingMode = "auto",
     lightingFrame = 0;
   let lightingState = environmentAt();
-  let facilities = [],
+  let facilities = [...neighborhoodFacilities],
     residents = [],
     markers = [];
   let localResidentSeed = null,
@@ -459,6 +466,7 @@ export function mountKampungMap(root) {
         return;
       }
       kakaoBridge = bridge;
+      bridge.setLanguage(lang);
       for (const p of placeRegistry.values()) bridge.addPlace(p);
       bridge.setHomeFootprints(homeFootprints);
       bridge.setRoutes(miniatureRoutes);
@@ -883,7 +891,7 @@ export function mountKampungMap(root) {
             "주소 대표점 · A동 미확인",
             "address reference · A block unverified",
           )
-        : p.name;
+        : facilityDisplayName(p, lang);
     if (p.coordinateSource?.precision === "site")
       el.classList.add("provisional-marker");
     const name = document.createElement("span");
@@ -935,6 +943,7 @@ export function mountKampungMap(root) {
       "mosque-three",
     );
     marker(mosque);
+    neighborhoodFacilities.forEach(marker);
     try {
       const response = await fetch(
         `${import.meta.env.BASE_URL}data/korean-context.json`,
@@ -1031,6 +1040,7 @@ export function mountKampungMap(root) {
         )
         .filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i)
         .forEach(marker);
+      facilities.unshift(...neighborhoodFacilities);
     } catch (e) {
       if (destroyed) return;
       $("#load-state").textContent = t(
@@ -1219,8 +1229,9 @@ export function mountKampungMap(root) {
     ensureSpotMarker(p);
     applyResidentHighlights();
     syncSpotSelection(sparkle, focus);
-    $("#detail-name").textContent = p.name;
-    $("#detail-ko").textContent = p.ko || "";
+    $("#detail-name").textContent = facilityDisplayName(p, lang);
+    $("#detail-ko").textContent =
+      p.localizedName && lang === "ko" ? p.name : p.ko || "";
     $("#detail-address").textContent =
       "⌖ " +
       (p.address ||
@@ -1278,14 +1289,18 @@ export function mountKampungMap(root) {
       $("#detail-description").textContent =
         p.description?.[lang] ||
         (facilityTips[p.amenity] || facilityTips.default)[lang];
-      $("#detail-extra").textContent =
-        t("TMI: nama lokal tercatat sebagai ", "현지 이름: ", "Local name: ") +
-        p.ko;
-      $("#detail-note").textContent = t(
-        "Acuan: denah resmi / referensi peta pengguna · pintu masuk dan layanan perlu dikonfirmasi",
-        "공식 외곽 / 사용자 지도 참고 · 출입구와 운영 정보 확인 필요",
-        "Reference: official outline / user map reference · confirm entrances and services",
-      );
+      if (p.localizedName) {
+        $("#detail-note").textContent = "";
+      } else {
+        $("#detail-extra").textContent =
+          t("TMI: nama lokal tercatat sebagai ", "현지 이름: ", "Local name: ") +
+          p.ko;
+        $("#detail-note").textContent = t(
+          "Acuan: denah resmi / referensi peta pengguna · pintu masuk dan layanan perlu dikonfirmasi",
+          "공식 외곽 / 사용자 지도 참고 · 출입구와 운영 정보 확인 필요",
+          "Reference: official outline / user map reference · confirm entrances and services",
+        );
+      }
       if (p.id === YEOUIDO_SPOT.id)
         $("#detail-note").textContent = t(
           "Acuan posisi: Kakao Map/Skyview · bentuk fasilitas dan pohon adalah interpretasi visual, bukan survei.",
@@ -1680,6 +1695,14 @@ export function mountKampungMap(root) {
   );
   function updateLanguage() {
     document.documentElement.lang = lang;
+    for (const { marker, place } of markers) {
+      if (!place.localizedName) continue;
+      const element = marker.getElement();
+      const label = facilityDisplayName(place, lang);
+      element.querySelector(".place-name").textContent = label;
+      element.setAttribute("aria-label", label);
+    }
+    kakaoBridge?.setLanguage(lang);
     root.querySelectorAll("[data-i]").forEach((el) => {
       if (words[lang][el.dataset.i]) el.innerHTML = words[lang][el.dataset.i];
     });
@@ -1724,8 +1747,8 @@ export function mountKampungMap(root) {
     if (e.key !== "Enter") return;
     const q = e.target.value.trim().toLowerCase();
     if (!q) return;
-    let p = [mosque, ...facilities, ...residents].find((p) =>
-      residentSearchText(p).includes(q),
+    let p = [mosque, ...facilities, ...residents].find(
+      (p) => residentSearchText(p).includes(q) || p.en?.toLowerCase().includes(q),
     );
     if (!p) {
       const feature = [...buildingViews.values()].find(({ properties: info }) =>
