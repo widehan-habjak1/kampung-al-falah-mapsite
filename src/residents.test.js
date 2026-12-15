@@ -202,6 +202,27 @@ test("area stays private even with consent, invalid consent cannot unlock precis
   }
 });
 
+test("nearby private households share one numbered area marker", () => {
+  const rows = publicResidents([
+    sample(1, { coords: [126.911, 37.511] }),
+    sample(2, { coords: [126.912, 37.512] }),
+    sample(3, {
+      coords: [126.912, 37.512],
+      visibility: "tepat",
+      consent_at: "2026-11-01",
+    }),
+  ]);
+  const homes = groupHomes(rows);
+  assert.equal(homes.length, 2);
+  assert.equal(homes[0].name, "2 keluarga di area ini");
+  assert.deepEqual(homes[0].families.map((p) => p.name), [
+    "Warga KAF 1",
+    "Warga KAF 2",
+  ]);
+  assert.equal(homes[1].name, "Sample 3");
+  assert.deepEqual(publicResidents(rows), rows);
+});
+
 test("four cases pass the actual Kakao 2D adapter without invalid pins or routes (SDK stub)", async (t) => {
   const placements = [];
   class Element {

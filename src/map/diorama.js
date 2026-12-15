@@ -1,3 +1,6 @@
+import { SINGIL_ID, createSingilModel } from "./singilModel.js";
+import { TIMES_SQUARE_ID, createTimesSquareModel } from "./timesSquareModel.js";
+import { createKbriModel, isKbriBuilding } from "./kbriModel.js";
 import {
   createAssemblyForecourt,
   assemblyForecourtInBounds,
@@ -294,6 +297,13 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
       if (!(Number(p.renderHeightM) > 0)) continue;
       if (
         p.customModel ||
+        // The station porch replaces this shallow GIS strip at the south entry.
+        (p.id === "11560-7482-497560" &&
+          features.some(
+            (f) =>
+              isStationBuilding(f.properties.id) &&
+              f.properties.renderHeightM > 0,
+          )) ||
         STATION_EAST_REPLACED_IDS.includes(p.id) ||
         ASSEMBLY_REPLACED_IDS.includes(p.id)
       )
@@ -313,6 +323,21 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
           pending.add(await createStationModel(feature, project));
           stationAdded = true;
         }
+        count++;
+        continue;
+      }
+      if (p.id === SINGIL_ID) {
+        pending.add(createSingilModel(project));
+        count++;
+        continue;
+      }
+      if (p.id === TIMES_SQUARE_ID) {
+        pending.add(createTimesSquareModel(project));
+        count++;
+        continue;
+      }
+      if (isKbriBuilding(p.id)) {
+        pending.add(createKbriModel(project));
         count++;
         continue;
       }

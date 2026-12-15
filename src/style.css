@@ -1493,9 +1493,4 @@ dialog code {
   color: #916b23;
 }
 
-/* Native SDK shares the KAF map shell; its globals stay in an iframe. */
-#vworld-map { position: absolute; inset: 0; z-index: 0; isolation: isolate; }
-#vworld-map[hidden], #vworld-theme[hidden] { display: none; }
-.application[data-map-mode="vworld"] .map-shade { display: none; }
-
 .application[data-map-mode="three"] .map-shade { display: none; }

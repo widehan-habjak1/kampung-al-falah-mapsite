@@ -9,6 +9,7 @@ export function createFacadeMaterial(parameters, daylightFill = 0.45) {
   material.emissiveIntensity = daylightFill;
   material.userData.daylightFill = daylightFill;
   if (material.map?.userData.nightWindows) {
+    const fixedLights = Boolean(material.map.userData.fixedNightWindows);
     const strength = { value: 0 };
     material.userData.nightWindowStrength = strength;
     material.onBeforeCompile = (shader) => {
@@ -23,11 +24,12 @@ export function createFacadeMaterial(parameters, daylightFill = 0.45) {
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
         vec2 room = floor(vMapUv);
-        float occupied = step(.40, fract(sin(dot(room + vec2(3., 7.), vec2(12.9898,78.233))) * 43758.5453));
+        float occupied = ${fixedLights ? "1.0" : "step(.40, fract(sin(dot(room + vec2(3., 7.), vec2(12.9898,78.233))) * 43758.5453))"};
         totalEmissiveRadiance += texture2D(nightWindows, vMapUv).rgb * nightWindowStrength * occupied;`,
       );
     };
-    material.customProgramCacheKey = () => "kaf-night-windows-v1";
+    material.customProgramCacheKey = () =>
+      "kaf-night-windows-v1-" + fixedLights;
     material.addEventListener("dispose", () =>
       material.map.userData.nightWindows.dispose(),
     );

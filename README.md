@@ -93,27 +93,19 @@ React가 화면 구조와 지도 엔진의 수명주기를 관리합니다. 지�
 
 `.env.example`을 `.env.local`로 복사해 `VITE_KAKAO_JAVASCRIPT_KEY`에 카카오 JavaScript 키를 넣고 개발 서버를 재시작합니다. 키는 Git에 커밋하지 않습니다. 브라우저 SDK용 키는 브라우저 요청과 Vite 빌드에 포함되므로 카카오 Developers에서 정확한 허용 도메인을 제한해야 합니다. 현재 미리보기 주소는 `http://127.0.0.1:5422`입니다. localhost를 사용할 경우 `http://localhost:5422`도 별도로 등록합니다. 배포 시 실제 HTTPS 도메인도 추가합니다.
 
-카카오 공식 Web SDK는 2D 지도 모드에 사용합니다. VWorld 키가 없고 SDK 연결에 성공하면 기본 화면이 Kakao 2D로 바뀝니다. 기존 외곽·높이·사진 기반 모델의 기울기와 회전은 별도의 Kampung 3D(MapLibre + Three.js) 모드로 유지합니다. `src/map/kakaoMap.js`가 SDK 로딩과 오버레이를, `src/map/mountKampungMap.js`가 전환·주민 선택·지역 이동을 연결합니다. 카카오 타일을 추출해 3D 배경으로 재사용하지 않습니다. 주민 이름이나 주소를 카카오 검색·지오코딩 API로 전송하지 않고 로컬 DOM 오버레이로 표시합니다.
+기본 화면은 Peta 3D(MapLibre + Three.js)이며, Peta 2D는 카카오 공식 Web SDK를 사용합니다.
 
-SDK 실패 시 키를 출력하지 않고 설정 확인 메시지와 재시도 버튼을 표시하며 기존 3D를 사용할 수 있습니다. 2026-10-18 사용자가 SDK 도메인을 등록한 뒤 실제 카카오 지도 타일·드래그·확대축소·지역 이동·주민 클릭·표시 필터·3D 왕복 전환을 브라우저에서 확인했습니다. VWorld 키가 있으면 기본 화면은 VWorld 3D이며, Kakao 2D와 기존 3D GIS는 모드 전환 버튼에서 사용할 수 있습니다.
+카카오 SDK 연결에 실패하면 3D 지도를 계속 사용할 수 있으며 2D 버튼으로 다시 시도할 수 있습니다.
 
 ### Jalur rumah–masjid
 
-Jalur bercahaya (biru pada 3D GIS, hijau pada VWorld native) dihitung lokal oleh `src/map/roadRoutes.js` dari `public/data/korean-roads.geojson` (VWorld LT_L_SPRD, diunduh 24 Oktober 2026). Jalur mengikuti garis tengah jalan publik yang tersambung, dari titik jalan terdekat masjid ke titik jalan terdekat rumah; bukan rute pintu-ke-pintu atau navigasi terverifikasi. Lokasi yang jauh dari jaringan atau tidak tersambung tidak mendapat garis lurus pengganti. Nama dan koordinat warga tidak dikirim ke layanan routing. Lapisan garis dasar diatur di `src/map/mountKampungMap.js`; lima lapisan biru pada miniatur berada di `src/map/diorama.js` (`setRoutes`). Material jalur GIS tidak terpengaruh cahaya/bayangan dan tetap terhalang gedung, serta mengikuti filter Rumah warga.
+Jalur bercahaya biru dihitung lokal oleh `src/map/roadRoutes.js` dari `public/data/korean-roads.geojson` (VWorld LT_L_SPRD, diunduh 24 Oktober 2026). Jalur mengikuti garis tengah jalan publik yang tersambung, dari titik jalan terdekat masjid ke titik jalan terdekat rumah; bukan rute pintu-ke-pintu atau navigasi terverifikasi. Lokasi yang jauh dari jaringan atau tidak tersambung tidak mendapat garis lurus pengganti. Nama dan koordinat warga tidak dikirim ke layanan routing. Lapisan garis dasar diatur di `src/map/mountKampungMap.js`; lima lapisan biru pada miniatur berada di `src/map/diorama.js` (`setRoutes`). Material jalur GIS tidak terpengaruh cahaya/bayangan dan tetap terhalang gedung, serta mengikuti filter Rumah warga.
 
 ### Spot terpilih
 
 `src/map/spotSelection.js` menyamakan identitas kartu rumah bersama dan spot fasilitas, serta memutar ulang sparkle setiap kali dipilih. Spot terpilih mendapat prioritas pada deteksi tabrakan label, tetap memakai nama di zoom jauh, dan ditandai emas di mode 3D maupun Kakao. Highlight bertahan sampai memilih spot lain atau menutup kartu dengan X; filter kategori tetap dihormati. Tombol X juga menghapus sparkle aktif dan menghentikan fokus/orbit kamera. Outline kategori normal tetap mengikuti filter peta. Animasi sparkle dinonaktifkan jika pengguna memilih reduced motion.
 
-### VWorld native 3D API
-
-VWorld WebGL 3.0 sekarang menjadi **Peta 3D** utama jika `VITE_VWORLD_API_KEY` tersedia. Tidak ada modal terpisah. `src/map/vworldMap.js` menghubungkan controller KAF dengan frame SDK; `src/map/vworldFrameRuntime.js` menjalankan viewer, kamera, label DOM, sparkle, outline, dan jalur di frame. Detail warga tetap dirender React/controller induk. Pesan divalidasi berdasarkan origin dan source; nama/koordinat warga dipakai lokal dan tidak dikirim ke endpoint pencarian/routing.
-
-Bangunan native mempertahankan seluruh tekstur asli. Lapisan isi warna/klasifikasi sudah dihapus sesuai revisi pengguna. Spot yang cocok dengan denah GIS mendapat outline saja, memakai warna kategori pada garis dan emas saat dipilih. Tidak semua 19.701 bangunan diberi outline: data tersebut menjadi referensi untuk menemukan bangunan spot. Tombol **Outline aktif / Outline nonaktif** hanya mengubah garis; spot dan kartu tetap tersedia. Tanpa denah yang cocok, aplikasi tidak menggambar outline di bangunan tetangga secara sembarang.
-
-Outline memakai geometri GIS dan tinggi acuan resmi/perkiraan; bukan pengukuran mesh VWorld. Kartu warga menandainya sebagai "Acuan outline" pada mode native. Model foto/denah khusus masjid dan seluruh volume fallback tetap tersedia lewat **3D GIS**; **Lihat Masjid** tetap membuka model internal dari denah pengguna. Kelengkapan native VWorld tidak disamakan dengan 19.701 denah acuan; LOD/cakupannya ditentukan layanan VWorld. Mode 2D tetap Kakao.
-
-Simpan `VITE_VWORLD_API_KEY=...` di `.env.local`, daftarkan origin aplikasi di VWorld, lalu restart Vite. Key browser termasuk dalam request SDK dan build, tidak dicetak di log aplikasi. Pada 22 Oktober 2026 koneksi native, klik spot/kartu, sparkle, kamera, zoom, dan pilihan outline diperiksa di browser lokal.
+Peta 3D memakai VWorld WMTS sebagai peta dasar. Simpan `VITE_VWORLD_API_KEY` di `.env.local` dan mulai ulang Vite setelah mengubah konfigurasi.
 
 Referensi resmi: https://cesium.com/learn/cesiumjs/ref-doc/ClassificationPrimitive.html dan https://github.com/V-world/V-world_API_sample .
 
@@ -124,11 +116,11 @@ Apartemen yang teridentifikasi lewat nama 아파트 / apartment atau tag `buildi
 
 ### Fokus kamera saat memilih spot
 
-Setiap pilihan spot melalui marker, pencarian, atau daftar warga memakai satu jalur seleksi. Pada VWorld, `src/map/vworldFrameRuntime.js` mendekat selama 1,4 detik ke pusat spot dan tinggi tengah bangunan, lalu mengorbit 45° selama 6 detik. Jarak menyesuaikan ukuran denah dan tinggi acuan. Klik ulang spot yang sama hanya mengulang sparkle tanpa memulai ulang kamera; klik spot lain melanjutkan fokus dari posisi kamera saat ini. Drag, scroll, zoom, reset arah, perpindahan kawasan, atau perpindahan mode membatalkan orbit dan mengembalikan kontrol kamera. Preferensi reduced motion meniadakan orbit. Mode GIS mendapat fokus dengan perubahan arah halus; Kakao 2D memusatkan lokasi tanpa rotasi 3D.
+Marker, pencarian, dan daftar warga memakai satu jalur seleksi. Peta 3D memfokuskan kamera dengan rotasi halus. Kakao 2D memusatkan lokasi tanpa rotasi.
 
 Penyegaran bahasa/data (`sparkle: false`) tidak menggerakkan kamera. Drag dan scroll manual menghentikan orbit agar kontrol langsung kembali ke pengguna.
 
-`src/map/spotMotion.js` mengatur transisi kartu yang dapat dibatalkan dan menyimpan tampilan sebelum sesi pemilihan. Kartu masuk dengan fade/geser 420 ms dan berganti spot selama 240 ms. Tombol X atau Esc menutup kartu selama 240 ms, menghapus highlight/sparkle, lalu kamera kembali halus selama 1,1 detik ke tampilan sebelum memilih spot pertama, termasuk setelah berpindah antarspot. Perpindahan kawasan/mode menutup kartu tanpa kembali ke kamera lama. VWorld menyimpan posisi dan orientasi native; Kakao memakai `jump` dengan animasi pusat/zoom serentak. Preferensi reduced motion meniadakan transisi seleksi. Tes di `src/map/spotMotion.test.js` mencakup penyimpanan kamera, pergantian cepat, klik ulang, dan reduced motion.
+`src/map/spotMotion.js` mengatur transisi kartu yang dapat dibatalkan dan menyimpan tampilan sebelum sesi pemilihan. Kartu masuk dengan fade/geser 420 ms dan berganti spot selama 240 ms. Tombol X atau Esc menutup kartu selama 240 ms, menghapus highlight/sparkle, lalu kamera kembali halus selama 1,1 detik ke tampilan sebelum memilih spot pertama, termasuk setelah berpindah antarspot. Perpindahan kawasan/mode menutup kartu tanpa kembali ke kamera lama. Kakao memakai `jump` dengan animasi pusat/zoom serentak. Preferensi reduced motion meniadakan transisi seleksi. Tes di `src/map/spotMotion.test.js` mencakup penyimpanan kamera, pergantian cepat, klik ulang, dan reduced motion.
 
 ### Diorama pada mode 3D GIS
 
@@ -208,7 +200,7 @@ Fasad terang siang: `src/map/facadeMaterial.js` memberi fill berwarna sesuai alb
 
 Lihat [docs/LOCATION-AUDIT.md](docs/LOCATION-AUDIT.md). `src/map/locationReviews.json` mencatat hasil pencarian situs Naver yang benar-benar dibaca; API key Naver tidak diperlukan. `scripts/audit-building-locations.py` memeriksa seluruh rekaman sumber dan menghasilkan laporan lengkap di `local-data/building-location-audit-report.json` serta ringkasan publik. Status alamat/identitas berbeda dari verifikasi sudut poligon. Kartu bangunan publik kini menyediakan Naver Map terlebih dahulu dan Kakao Map sebagai pembanding, serta status pemeriksaan. Pencarian otomatis tidak mengirim nama/alamat warga.
 
-`src/map/locationAudit.js` menghilangkan dua volume registrasi yang persis duplikat dari render GIS/outline VWorld; data sumber dan ID untuk seleksi tetap dipertahankan. Pembandingan mengharuskan GIS ID, register ID, tinggi, lantai dan poligon yang sama (termasuk lubang). Satu alamat atau poligon yang sama saja tidak cukup.
+`src/map/locationAudit.js` menghilangkan dua volume registrasi yang persis duplikat dari render GIS; data sumber dan ID untuk seleksi tetap dipertahankan. Pembandingan mengharuskan GIS ID, register ID, tinggi, lantai dan poligon yang sama (termasuk lubang). Satu alamat atau poligon yang sama saja tidak cukup.
 
 Alamat warga di file lokal diprioritaskan saat membuka ulang server pengembangan, agar perubahan koordinat/gedung tidak tertimpa impor lama di browser. Pencocokan ulang 2026-10-23 memindahkan dua spot berdasarkan padanan alamat Kakao dan poligon VWorld; cadangan serta riwayat perpindahan berada di `local-data/`, tidak ikut build.
 
@@ -219,7 +211,7 @@ Pencahayaan malam GIS memakai sky/moon fill biru lembut, exposure 0,98 dan brigh
 
 ### Loading saat masuk/refresh
 
-`index.html` menampilkan penutup layar sejak HTML pertama dengan teks **Membentang Peta....**; `src/loading.css` mengatur animasi peta terbentang, pin dan indikator tanpa persentase palsu. `src/map/mapLoading.js` membuka interaksi dan melakukan fade setelah data serta renderer aktif siap (GIS menunggu build versi terakhir, VWorld menunggu ready, Kakao menunggu bridge). Mode reduced motion menonaktifkan animasi. Setelah 30 detik tanpa siap, pengguna dapat mencoba ulang atau membuka tampilan sementara; aplikasi tidak menganggap timeout sebagai sukses. Timer dan listener dibersihkan agar remount React StrictMode tidak menutup loading milik mount berikutnya.
+`index.html` menampilkan penutup layar sejak HTML pertama dengan teks **Membentang Peta....**; `src/loading.css` mengatur animasi peta terbentang, pin dan indikator tanpa persentase palsu. `src/map/mapLoading.js` membuka interaksi dan melakukan fade setelah data serta renderer aktif siap (GIS menunggu build versi terakhir, Kakao menunggu bridge). Mode reduced motion menonaktifkan animasi. Setelah 30 detik tanpa siap, pengguna dapat mencoba ulang atau membuka tampilan sementara; aplikasi tidak menganggap timeout sebagai sukses. Timer dan listener dibersihkan agar remount React StrictMode tidak menutup loading milik mount berikutnya.
 
 
 ### Interaksi spot GIS

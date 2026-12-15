@@ -450,6 +450,23 @@
   width: 19px;
   height: 19px;
 }
+.place-symbol:has(.area-household-count),
+.application .poi > i:has(.area-household-count) {
+  position: relative;
+}
+.area-household-count {
+  position: absolute;
+  right: -9px;
+  top: -8px;
+  min-width: 16px;
+  padding: 2px 3px;
+  border: 1px solid white;
+  border-radius: 12px;
+  background: #07543e;
+  color: white;
+  font: bold 11px/1 Arial, sans-serif;
+  text-align: center;
+}
 @media (max-width: 900px) {
   .application .kampung-banner {
     height: 112px;

@@ -1,8 +1,19 @@
+import {
+  wingSurface,
+  wingUv,
+  wingCoordinates,
+  stationWingMaterial,
+} from "./stationWings.js";
+import {
+  stationPlane,
+  elevationUv,
+  stationElevationMaterial,
+  addStationTrim,
+} from "./stationFacade.js";
 import * as THREE from "three";
 import native from "./stationLod4.json" with { type: "json" };
 import surfaces from "./stationSurfaceStyles.json" with { type: "json" };
 import { createFacadeMaterial } from "./facadeMaterial.js";
-import { createFacadeTexture } from "./facadeTextures.js";
 
 export const YEONGDEUNGPO_STATION = {
   id: "11560-18550-507350",
@@ -13,7 +24,11 @@ export const YEONGDEUNGPO_STATION = {
   modelHeightM: native.heightM,
   detailSource:
     "Bentuk dan koordinat mesh VWorld LoD4 dipertahankan. Material fasad digambar ulang dengan gaya diorama KAF berdasarkan permukaan LoD4 dan referensi foto; bukan tekstur fotografis atau survei fasad terbaru.",
-  references: [native.tileUrl, ...surfaces.referencePages.map((r) => r.url)],
+  references: [
+    native.tileUrl,
+    "https://www.inews24.com/view/1859505",
+    ...surfaces.referencePages.map((r) => r.url),
+  ],
 };
 export const STATION_GIS_IDS = [
   YEONGDEUNGPO_STATION.id,
@@ -24,27 +39,17 @@ export const STATION_GIS_IDS = [
 export const isStationBuilding = (id) => STATION_GIS_IDS.includes(id);
 
 function surfaceMaterial(kind) {
-  const glazing = kind === "glazing",
-    banded = kind === "banded",
-    wall = glazing || banded || kind === "stone";
-  const profile = {
-    key: glazing ? "office" : banded ? "school" : "civic",
-    pattern: kind === "stone" ? "station-stone" : undefined,
-    wall: surfaces.palette[kind],
-    glass: glazing ? "#6398a8" : "#739eab",
-    accent: "#c4cbbf",
-  };
-  const texture = wall ? createFacadeTexture(profile) : null;
+  if (kind === "street" || kind === "rail")
+    return stationElevationMaterial(kind);
+  if (kind === "wings") return stationWingMaterial();
   const material = createFacadeMaterial(
     {
-      color: texture ? "#ffffff" : surfaces.palette[kind],
-      map: texture,
+      color: surfaces.palette[kind],
       roughness: 0.88,
-      metalness: 0,
       flatShading: true,
       side: THREE.DoubleSide,
     },
-    wall ? 0.45 : 0.18,
+    0.18,
   );
   material.name = `station-kaf-${kind}`;
   material.userData.stationSurface = kind;
@@ -69,7 +74,15 @@ export async function createStationModel(feature, project) {
     rooftopTracks: false,
     facadeStyle: "kaf-lod4",
   };
-  const kinds = Object.keys(surfaces.palette),
+  const kinds = [
+      "trim",
+      "garden",
+      "canopy",
+      "terrace",
+      "street",
+      "rail",
+      "wings",
+    ],
     materials = kinds.map(surfaceMaterial);
   let faceOffset = 0;
   for (const part of native.parts) {
@@ -80,7 +93,7 @@ export async function createStationModel(feature, project) {
     const kindFaces = kinds.map(() => []);
     // A fixed station axis keeps window rows continuous across adjacent triangles.
     const center = project(YEONGDEUNGPO_STATION.center),
-      angle = (31 * Math.PI) / 180;
+      angle = (28.1 * Math.PI) / 180;
     const point = (index) => {
       const [lon, lat, h] = part.positions[index],
         p = project([lon, lat]);
@@ -94,28 +107,42 @@ export async function createStationModel(feature, project) {
         .sub(p[0])
         .cross(p[2].clone().sub(p[0]))
         .normalize();
-      const kind = surfaces.styles[faceOffset++];
+      const observed = surfaces.styles[faceOffset++];
+      const elevation = stationPlane(p, normal, center);
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      const side = normal.x * c - normal.z * s,
+        facing = -normal.x * s - normal.z * c;
+      const local = p.map((v) => {
+        const x = v.x - center.x,
+          z = v.z + center.y;
+        return [x * c - z * s, -x * s - z * c, v.y];
+      });
+      const [u, d] = [0, 1].map(
+        (j) => local.reduce((sum, v) => sum + v[j], 0) / 3,
+      );
+      const wing = elevation
+        ? null
+        : wingSurface(u, d, facing, side, faceOffset - 1, observed);
+      const kind = elevation || (wing ? "wings" : observed);
       if (!kinds.includes(kind))
         throw Error("Missing station surface observation");
-      const localNormalX =
-        normal.x * Math.cos(angle) - normal.z * Math.sin(angle);
-      const localNormalZ =
-        normal.x * Math.sin(angle) + normal.z * Math.cos(angle);
+      if (wing)
+        uv.push(
+          ...wingCoordinates(
+            wing,
+            local.map(([u, d, h]) => wingUv(wing, u, d, h, side, facing)),
+          ),
+        );
       for (let j = 0; j < 3; j++) {
         const v = p[j],
           x = v.x - center.x,
           z = v.z + center.y;
-        const along =
-          Math.abs(localNormalX) > Math.abs(localNormalZ)
-            ? x * Math.sin(angle) + z * Math.cos(angle)
-            : x * Math.cos(angle) - z * Math.sin(angle);
         const index = positions.length / 3;
         positions.push(...v.toArray());
         normals.push(...normal.toArray());
-        uv.push(
-          along / (kind === "glazing" ? 3.4 : 5.4),
-          v.y / (kind === "glazing" ? 4.4 : 4.8),
-        );
+        if (elevation) uv.push(...elevationUv(elevation, x, z, v.y));
+        else if (!wing) uv.push(0, 0);
         sourceUv.push(...part.uv.slice(indices[j] * 2, indices[j] * 2 + 2));
         kindFaces[kinds.indexOf(kind)].push(index);
       }
@@ -148,71 +175,23 @@ export async function createStationModel(feature, project) {
     mesh.castShadow = mesh.receiveShadow = true;
     root.add(mesh);
   }
-  addSignage(root, project);
+  addStationTrim(root, project(YEONGDEUNGPO_STATION.center));
   return root;
 }
 
-function addSignage(root, project) {
-  // Typography sits on an existing LoD4 north-front panel; source surfaces are
-  // never moved to fit a generic building. Advertising artwork is not copied.
-  const part = native.parts[0];
-  const a = part.positions[part.indices[46 * 3]],
-    b = part.positions[part.indices[46 * 3 + 1]],
-    c = part.positions[part.indices[46 * 3 + 2]];
-  const points = [
-    a,
-    b,
-    c,
-    ...part.indices.slice(47 * 3, 48 * 3).map((i) => part.positions[i]),
-  ];
-  const vertices = points.map(([lon, lat, h]) => {
-    const q = project([lon, lat]);
-    return new THREE.Vector3(q.x, h, -q.y);
-  });
-  const normal = vertices[1]
-    .clone()
-    .sub(vertices[0])
-    .cross(vertices[2].clone().sub(vertices[0]))
-    .normalize();
-  const tangent = new THREE.Vector3(normal.z, 0, -normal.x).normalize();
-  const lo = Math.min(...vertices.map((p) => p.dot(tangent))),
-    hi = Math.max(...vertices.map((p) => p.dot(tangent)));
-  const center = vertices
-    .reduce((s, p) => s.add(p), new THREE.Vector3())
-    .divideScalar(vertices.length);
-  const width = Math.min(hi - lo - 2, 27),
-    height = 2.8;
-  center.y = 57.5;
-  center.addScaledVector(normal, 0.06);
-  const frame = new THREE.Mesh(
-    new THREE.PlaneGeometry(width, height),
-    createFacadeMaterial({ color: "#ece8da", side: THREE.DoubleSide }, 0.45),
-  );
-  frame.name = "station-nameplate";
-  frame.position.copy(center);
-  frame.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
-  root.add(frame);
-  if (typeof document !== "undefined") {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1536;
-    canvas.height = 192;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#eee9db";
-    ctx.fillRect(0, 0, 1536, 192);
-    ctx.fillStyle = "#286381";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "bold 76px sans-serif";
-    ctx.fillText("영등포역 · YEONGDEUNGPO", 768, 70, 1450);
-    ctx.font = "32px sans-serif";
-    ctx.fillStyle = "#526b70";
-    ctx.fillText("LOTTE DEPARTMENT STORE", 768, 147, 1300);
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    frame.material.map = texture;
-    frame.material.emissiveMap = texture;
-    frame.material.color.set("#ffffff");
-    frame.material.emissive.set("#ffffff");
-    frame.material.needsUpdate = true;
+// Position-only copy for selection. A single extruded footprint would obscure
+// the stepped concourse, vaulted roof and parking decks when selected.
+export function stationSelectionGeometry(project) {
+  const positions = [];
+  for (const part of native.parts) {
+    const points = part.positions.map(([lon, lat, h]) => {
+      const p = project([lon, lat]);
+      return [p.x, h, -p.y];
+    });
+    for (const i of part.indices) positions.push(...points[i]);
   }
+  return new THREE.BufferGeometry().setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
 }

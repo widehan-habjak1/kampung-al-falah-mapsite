@@ -1,8 +1,12 @@
 import { visibleMapSpot, validCoordinates } from "../residents.js";
 import { sameSpot, sparkleSpot } from "./spotSelection.js";
 import { setLabelVisible, setLabelCompact } from "./labelVisibility.js";
-import { placeCategory, placeIcon } from "./placeIcons.js";
-import { facilityDisplayName } from "../data.js";
+import {
+  placeCategory,
+  placeDisplayName,
+  placeHoverLabel,
+  placeIcon,
+} from "./placeIcons.js";
 let sdkPromise;
 
 // Browser JavaScript key: restrict allowed origins in Kakao Developers.
@@ -168,16 +172,16 @@ export async function mountKakaoMap(container, { center, onSelect, signal }) {
   }
   let lang = "id";
   function updatePlaceLabel(button, name, place) {
-    const label = facilityDisplayName(place, lang);
+    const label = placeDisplayName(place, lang);
     name.textContent = label;
     button.setAttribute("aria-label", label);
-    button.title = label;
+    button.title = placeHoverLabel(place, lang);
   }
   return {
     setLanguage(language) {
       lang = language;
       for (const { button, name, place } of overlays.values()) {
-        if (place.localizedName) updatePlaceLabel(button, name, place);
+        updatePlaceLabel(button, name, place);
       }
       declutter();
     },
@@ -191,7 +195,7 @@ export async function mountKakaoMap(container, { center, onSelect, signal }) {
       button.dataset.category = placeCategory(p);
       const symbol = document.createElement("span");
       symbol.className = "place-symbol";
-      symbol.innerHTML = placeIcon(placeCategory(p));
+      symbol.innerHTML = placeIcon(placeCategory(p), p);
       const name = document.createElement("span");
       name.className = "place-name";
       updatePlaceLabel(button, name, p);

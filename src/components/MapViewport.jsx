@@ -5,22 +5,15 @@ export default function MapViewport() {
     <div className="map-shell">
       <div id="map"></div>
       <div id="kakao-map" hidden aria-label="Kakao map"></div>
-      <div id="vworld-map" hidden aria-label="VWorld KAF map"></div>
       <div className="provider-switch" aria-label="Map provider">
         <button id="kakao-mode" type="button" aria-pressed="false">
           Peta 2D
         </button>
-        <button id="gis-mode" type="button" aria-pressed="false">
+        <button id="gis-mode" type="button" aria-pressed="true">
           Peta 3D
         </button>
-        <button id="three-mode" type="button" aria-pressed="true">
-          Peta 3D (Vworld)
-        </button>
-        <button id="vworld-theme" type="button" hidden aria-pressed="true">
-          Outline aktif
-        </button>
         <span id="kakao-status" role="status">
-          Kakao 연결 중…
+          GIS · Three.js
         </span>
       </div>
       <div className="map-shade"></div>

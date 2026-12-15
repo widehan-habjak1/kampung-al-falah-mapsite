@@ -1,7 +1,21 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { readFile } from "node:fs/promises";
-import { publicResidents } from "./src/residents.js";
+import { normalizeResidents, publicResidents } from "./src/residents.js";
+
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "::1"]);
+
+function isLocalBrowserRequest(req) {
+  const address = req.socket.remoteAddress?.replace(/^::ffff:/, "");
+  const { host, origin } = req.headers;
+  return (
+    loopbackHosts.has(address) &&
+    /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(host || "") &&
+    (!origin || origin === `http://${host}` || origin === `https://${host}`) &&
+    (!req.headers["sec-fetch-site"] ||
+      ["same-origin", "none"].includes(req.headers["sec-fetch-site"]))
+  );
+}
 export default defineConfig({
   plugins: [
     react(),
@@ -9,6 +23,14 @@ export default defineConfig({
       name: "kaf-local-residents",
       apply: "serve",
       configureServer(server) {
+        const { KAF_LOCAL_RESIDENT_DETAILS } = loadEnv(
+          server.config.mode,
+          server.config.envDir || server.config.root,
+          "KAF_LOCAL_",
+        );
+        const showLocalDetails =
+          KAF_LOCAL_RESIDENT_DETAILS === "1" &&
+          loopbackHosts.has(server.config.server.host);
         // Reject private paths before Vite can rewrite them to an HTML fallback.
         // fs.deny below also protects filesystem resolution and module loading.
         server.middlewares.use((req, res, next) => {
@@ -34,22 +56,23 @@ export default defineConfig({
         server.middlewares.use("/__local/kaf-residents", async (req, res) => {
           res.setHeader("Cache-Control", "no-store");
           res.setHeader("X-Content-Type-Options", "nosniff");
+          res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
           res.setHeader("Content-Type", "application/json; charset=utf-8");
           try {
+            const source = JSON.parse(
+              await readFile(
+                new URL("./local-data/kaf-residents.json", import.meta.url),
+                "utf8",
+              ),
+            );
+            const localDetails = showLocalDetails && isLocalBrowserRequest(req);
+            const data_warga = localDetails
+              ? normalizeResidents(source).filter(
+                  (resident) => resident.visibility !== "tersembunyi",
+                )
+              : publicResidents(source);
             res.end(
-              JSON.stringify({
-                data_warga: publicResidents(
-                  JSON.parse(
-                    await readFile(
-                      new URL(
-                        "./local-data/kaf-residents.json",
-                        import.meta.url,
-                      ),
-                      "utf8",
-                    ),
-                  ),
-                ),
-              }),
+              JSON.stringify({ data_warga, localDetails }),
             );
           } catch {
             res.statusCode = 404;

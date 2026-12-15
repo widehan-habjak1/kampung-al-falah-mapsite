@@ -239,6 +239,16 @@ test("station uses the native LoD4 mesh, UVs and geodetic placement without chan
     assert.equal(png.readUInt32BE(16), part.textureSize[0]);
     assert.equal(png.readUInt32BE(20), part.textureSize[1]);
   }
+  const mesh = station.getObjectByName("station-native-lod4-mesh");
+  assert.ok(mesh.material.some((m) => m.name === "station-kaf-wings"));
+  assert.ok(mesh.geometry.attributes.uv.array.every(Number.isFinite));
+  d.selectSpot(feature);
+  const shell = d.selection.getObjectByName("spot-luminous-shell");
+  assert.deepEqual(
+    shell.geometry.attributes.position.array,
+    mesh.geometry.attributes.position.array,
+  );
+  d.selectSpot(null);
   station.updateMatrixWorld(true);
   assert.ok(
     Math.abs(new THREE.Box3().setFromObject(station).max.y - native.heightM) <
@@ -670,4 +680,59 @@ test("Assembly grounds persist across map data refreshes and respond to night li
   const elsewhere = createDiorama(origin, bounds);
   assert.equal(elsewhere.root.getObjectByName("assembly-forecourt"), undefined);
   elsewhere.dispose();
+});
+
+test("Times Square uses the full LoD4 silhouette for the model and selection", async () => {
+  const { TIMES_SQUARE_ID, TIMES_SQUARE_HEIGHT } =
+    await import("./timesSquareModel.js");
+  const d = createDiorama(origin, bounds);
+  const mall = building(TIMES_SQUARE_ID, TIMES_SQUARE_HEIGHT);
+  await d.rebuild([mall]);
+  const mesh = d.buildings.getObjectByName("times-square-lod4");
+  assert.equal(mesh.geometry.index.count, 4217 * 3);
+  mesh.geometry.computeBoundingBox();
+  assert.equal(Number(mesh.geometry.boundingBox.max.y.toFixed(2)), 99.4);
+  const finishes = mesh.geometry.groups.map(
+    (g) => mesh.material[g.materialIndex].name,
+  );
+  for (const name of [
+    "lobby",
+    "tower",
+    "courtyard",
+    "plaza",
+    "east",
+    "west",
+    "service",
+    "cinema",
+  ])
+    assert.ok(finishes.includes("times-square-" + name), name);
+  assert.ok(mesh.geometry.attributes.uv.array.every(Number.isFinite));
+  d.selectSpot(mall);
+  const glow = d.selection.getObjectByName("spot-luminous-shell");
+  assert.deepEqual(
+    glow.geometry.attributes.position.array,
+    mesh.geometry.attributes.position.array,
+  );
+  d.selectSpot(null);
+  assert.equal(d.selection.children.length, 0);
+  d.dispose();
+});
+
+test("Singil keeps the LoD4 height and silhouette when selected", async () => {
+  const { SINGIL_ID, SINGIL_HEIGHT } = await import("./singilModel.js");
+  const d = createDiorama(origin, bounds);
+  const station = building(SINGIL_ID, SINGIL_HEIGHT);
+  await d.rebuild([station]);
+  const mesh = d.buildings.getObjectByName("singil-native-lod4");
+  assert.equal(mesh.geometry.index.count, 409 * 3);
+  mesh.geometry.computeBoundingBox();
+  assert.equal(Number(mesh.geometry.boundingBox.max.y.toFixed(2)), 22.61);
+  assert.ok(mesh.geometry.attributes.uv.array.every(Number.isFinite));
+  d.selectSpot(station);
+  const glow = d.selection.getObjectByName("spot-luminous-shell");
+  assert.deepEqual(
+    glow.geometry.attributes.position.array,
+    mesh.geometry.attributes.position.array,
+  );
+  d.dispose();
 });

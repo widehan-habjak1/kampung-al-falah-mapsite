@@ -1,3 +1,9 @@
+import { SINGIL_ID, createSingilGeometry } from "./singilModel.js";
+import { isStationBuilding, stationSelectionGeometry } from "./stationModel.js";
+import {
+  TIMES_SQUARE_ID,
+  createTimesSquareGeometry,
+} from "./timesSquareModel.js";
 import * as THREE from "three";
 
 /** An additive shell follows the selected footprint; source meshes stay intact. */
@@ -37,21 +43,32 @@ export function createSpotLight(project) {
         feature.geometry.type === "Polygon"
           ? [feature.geometry.coordinates]
           : feature.geometry.coordinates;
-      for (const rings of polygons) {
-        const shape = new THREE.Shape(rings[0].slice(0, -1).map(project));
-        shape.holes = rings
-          .slice(1)
-          .map((ring) => new THREE.Path(ring.slice(0, -1).map(project)));
-        const geometry = new THREE.ExtrudeGeometry(shape, {
-          depth: height,
-          steps: 1,
-          bevelEnabled: true,
-          bevelSize: Math.min(0.32, height * 0.25),
-          bevelThickness: Math.min(0.12, height * 0.1),
-          bevelSegments: 1,
-          curveSegments: 1,
-        });
-        geometry.rotateX(-Math.PI / 2);
+      const nativeMall = feature.properties.id === TIMES_SQUARE_ID;
+      const nativeStation = isStationBuilding(feature.properties.id);
+      const nativeSingil = feature.properties.id === SINGIL_ID;
+      const useMesh = nativeMall || nativeStation || nativeSingil;
+      for (const rings of useMesh ? [null] : polygons) {
+        let geometry;
+        if (nativeStation) geometry = stationSelectionGeometry(project);
+        else if (nativeSingil) geometry = createSingilGeometry(project);
+        else if (nativeMall) {
+          geometry = createTimesSquareGeometry(project);
+        } else {
+          const shape = new THREE.Shape(rings[0].slice(0, -1).map(project));
+          shape.holes = rings
+            .slice(1)
+            .map((ring) => new THREE.Path(ring.slice(0, -1).map(project)));
+          geometry = new THREE.ExtrudeGeometry(shape, {
+            depth: height,
+            steps: 1,
+            bevelEnabled: true,
+            bevelSize: Math.min(0.32, height * 0.25),
+            bevelThickness: Math.min(0.12, height * 0.1),
+            bevelSegments: 1,
+            curveSegments: 1,
+          });
+          geometry.rotateX(-Math.PI / 2);
+        }
         const glow = new THREE.Mesh(
           geometry,
           new THREE.MeshBasicMaterial({
@@ -59,7 +76,7 @@ export function createSpotLight(project) {
             transparent: true,
             opacity: 0.16,
             blending: THREE.AdditiveBlending,
-            depthTest: false,
+            depthTest: useMesh,
             depthWrite: false,
             side: THREE.DoubleSide,
           }),
@@ -69,12 +86,12 @@ export function createSpotLight(project) {
         root.add(glow);
         shell = glow;
         const edges = new THREE.LineSegments(
-          new THREE.EdgesGeometry(geometry, 35),
+          new THREE.EdgesGeometry(geometry, useMesh ? 60 : 35),
           new THREE.LineBasicMaterial({
             color: "#ffe38a",
             transparent: true,
             opacity: 0.95,
-            depthTest: false,
+            depthTest: useMesh,
             depthWrite: false,
           }),
         );

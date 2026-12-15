@@ -89,7 +89,27 @@ export function createFacadeTexture(profile, ground = false) {
     rect(x - 8, y + h + 11, w + 16, 4, "rgba(38,48,42,.25)");
   }
   const key = profile.key;
-  if (profile.pattern === "assembly-glass") {
+  if (profile.pattern === "kbri-plaque") {
+    c.textAlign = "center";
+    c.fillStyle = "#6e592f";
+    c.font = "bold 15px sans-serif";
+    c.fillText("KEDUTAAN BESAR", W / 2, 133, W - 30);
+    c.fillText("REPUBLIK INDONESIA", W / 2, 155, W - 30);
+    c.font = "14px sans-serif";
+    c.fillText("인도네시아 대사관", W / 2, 178, W - 30);
+  } else if (
+    profile.pattern === "kbri-front" ||
+    profile.pattern === "kbri-ribbon"
+  ) {
+    // One texture spans the wall height. Position the ribbon glazing by elevation.
+    const yAt = (meters) => H * (1 - meters / 24);
+    for (const sill of [1.2, 5.15, 9.15, 13.15]) {
+      const top = yAt(sill + 1.35);
+      pane(7, top, W - 14, yAt(sill) - top, 12, 1);
+    }
+    if (profile.pattern === "kbri-front")
+      rect(0, yAt(16.85), W, yAt(16.14) - yAt(16.85), "#b72c40");
+  } else if (profile.pattern === "assembly-glass") {
     rect(0, 0, W, H, profile.wall);
     pane(12, 18, 232, 348, 2, 1);
   } else if (profile.pattern === "station-stone") {

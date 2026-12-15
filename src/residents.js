@@ -132,11 +132,6 @@ export function areaCoordinates(coords) {
     Number(((Math.floor(v / 0.005) + 0.5) * 0.005).toFixed(4)),
   );
 }
-function publicAlias(id) {
-  let hash = 2166136261;
-  for (const ch of id) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619);
-  return `Warga KAF ${(hash >>> 0).toString(36).toUpperCase()}`;
-}
 /** Whitelist BEFORE HTTP serialization, and after imports or manual overrides.
  * Defaults never imply consent. Unknown fields are never copied to the client.
  */
@@ -146,8 +141,9 @@ export function publicResidents(input) {
     if (p.visibility === "tersembunyi" || seen.has(p.id)) return [];
     seen.add(p.id);
     if (canShowExactResident(p)) return [p];
-    const coords = areaCoordinates(p.coords),
-      name = publicAlias(p.id);
+    const coords = areaCoordinates(p.coords);
+    const number = seen.size;
+    const name = `Warga KAF ${number}`;
     return [
       {
         id: p.id,
@@ -163,7 +159,7 @@ export function publicResidents(input) {
         alamat: null,
         jumlah_anggota: null,
         kontak: null,
-        no: p.no,
+        no: number,
         type: "resident",
         name,
         address: null,
@@ -172,7 +168,7 @@ export function publicResidents(input) {
         movedAt: null,
         coords,
         coordinateSource: coords ? { kind: "area", precision: "area" } : null,
-        buildingId: `area-${p.id}`,
+        buildingId: coords ? `area-cell:${coords.join(",")}` : `area-${p.id}`,
         issue: null,
         originalAddress: null,
         roadAddress: null,
@@ -211,7 +207,9 @@ export function groupHomes(records) {
     name:
       g.families.length === 1
         ? g.families[0].name
-        : `${g.families.length} keluarga · ${g.families.map((p) => p.name).join(" / ")}`,
+        : g.visibility === "area"
+          ? `${g.families.length} keluarga di area ini`
+          : `${g.families.length} keluarga · ${g.families.map((p) => p.name).join(" / ")}`,
   }));
 }
 export function residentStats(records) {

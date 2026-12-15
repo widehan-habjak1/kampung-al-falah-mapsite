@@ -14,6 +14,7 @@ export const neighborhoodFacilities = [
   },
   {
     id: "times-square",
+    surveyId: "11560-18422-411497",
     type: "facility",
     localizedName: true,
     name: "Times Square",
@@ -23,6 +24,7 @@ export const neighborhoodFacilities = [
   },
   {
     id: "singil-station",
+    surveyId: "11560-18456-506892",
     type: "facility",
     localizedName: true,
     name: "Stasiun Singil",
@@ -46,14 +48,24 @@ export const neighborhoodFacilities = [
     coords: [126.9169545, 37.5124994],
     address: "서울특별시 영등포구 도신로 235 지하 1층",
   },
+  {
+    id: "kbri-seoul",
+    type: "facility",
+    amenity: "embassy",
+    localizedName: true,
+    name: "KBRI Seoul",
+    ko: "주한 인도네시아 대사관",
+    en: "Indonesian Embassy in Seoul",
+    surveyId: "11560-7434-497384",
+    coords: [126.931682, 37.518579],
+    address: "서울특별시 영등포구 여의대방로 380",
+    description: {
+      id: "Kedutaan Besar Republik Indonesia di Seoul, Yeouido. Pin menandai gedung kantor. Untuk informasi layanan konsuler, hubungi 02-2224-9000.",
+      ko: "여의도에 있는 주한 인도네시아 대사관입니다. 지도에는 대사관 청사가 표시됩니다. 영사 업무 문의는 02-2224-9000으로 전화해 주세요.",
+      en: "Embassy of the Republic of Indonesia in Yeouido, Seoul. The pin marks the office building. For consular inquiries, call 02-2224-9000.",
+    },
+  },
 ];
-export function facilityDisplayName(place, lang) {
-  if (place.localizedName) {
-    if (lang === "ko") return place.ko || place.name;
-    if (lang === "en") return place.en || place.name;
-  }
-  return place.name;
-}
 export const mosque = {
   id: "masjid",
   type: "mosque",

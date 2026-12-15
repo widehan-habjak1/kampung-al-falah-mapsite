@@ -1,3 +1,6 @@
+import { SINGIL_ID, SINGIL_HEIGHT } from "./singilModel.js";
+import { TIMES_SQUARE_ID, TIMES_SQUARE_HEIGHT } from "./timesSquareModel.js";
+import { isKbriBuilding, KBRI_MODEL_HEIGHT_M } from "./kbriModel.js";
 import {
   ASSEMBLY_SPOT,
   ASSEMBLY_HEIGHT_M,
@@ -26,7 +29,6 @@ import { createMapLoading } from "./mapLoading.js";
 import { createSpotCamera } from "./spotCamera.js";
 import { environmentAt } from "./environment.js";
 import { withYeouidoPark, YEOUIDO_SPOT } from "./yeouidoPark.js";
-import { mountVWorldMap } from "./vworldMap.js";
 import {
   BUILDING_COLORS,
   buildingAppearance,
@@ -43,7 +45,12 @@ maplibregl.setWorkerUrl(mapWorkerUrl);
 import * as THREE from "three";
 import { normalizeBuildingSurveys, createSurveyMesh } from "./surveyModels.js";
 import { mountKakaoMap } from "./kakaoMap.js";
-import { placeCategory, placeIcon } from "./placeIcons.js";
+import {
+  placeCategory,
+  placeDisplayName,
+  placeHoverLabel,
+  placeIcon,
+} from "./placeIcons.js";
 import {
   createPhotoMosque,
   hasDedicatedExterior,
@@ -56,7 +63,6 @@ import {
   mosque,
   facilityTips,
   neighborhoodFacilities,
-  facilityDisplayName,
 } from "../data.js";
 import coverage from "../mapCoverage.json";
 import { YEONGDEUNGPO_STATION, isStationBuilding } from "./stationModel.js";
@@ -70,7 +76,7 @@ import {
 import {
   normalizeResidents,
   publicResidents,
-  canShowExactResident,
+  canShowExactResident as hasResidentConsent,
   visibleMapSpot,
   residentRoute,
   residentSearchText,
@@ -81,7 +87,6 @@ import {
 export function mountKampungMap(root) {
   const pageLoading = createMapLoading();
   let initialDataReady = false,
-    nativeReady = false,
     loadingFramePending = false,
     cancelLoadingRender = () => {},
     requestedMapMode = null;
@@ -95,13 +100,11 @@ export function mountKampungMap(root) {
     )
       return;
     const ready =
-      activeMapMode === "vworld"
-        ? nativeReady
-        : activeMapMode === "kakao"
-          ? Boolean(kakaoBridge)
-          : miniatureReady &&
-            !miniatureBuilding &&
-            renderedMiniatureVersion === miniatureVersion;
+      activeMapMode === "kakao"
+        ? Boolean(kakaoBridge)
+        : miniatureReady &&
+          !miniatureBuilding &&
+          renderedMiniatureVersion === miniatureVersion;
     if (!ready) return;
     loadingFramePending = true;
     const mode = activeMapMode,
@@ -123,19 +126,14 @@ export function mountKampungMap(root) {
       );
     if (mode === "kakao")
       cancelLoadingRender = kakaoBridge.whenRendered(finish);
-    else if (mode === "vworld")
-      cancelLoadingRender = vworldBridge.whenRendered(finish);
     else {
       map.once("idle", finish);
       cancelLoadingRender = () => map.off("idle", finish);
       map.triggerRepaint();
     }
   }
-  const initialGIS = new URLSearchParams(location.search).get("view") === "gis";
-  let vworldBridge,
-    kakaoBridge,
+  let kakaoBridge,
     activeMapMode = "three",
-    userSelectedProvider = initialGIS,
     kakaoLoading = false;
   const placeRegistry = new Map();
   const officialFootprints = new Map();
@@ -198,6 +196,7 @@ export function mountKampungMap(root) {
     residents = [],
     markers = [];
   let localResidentSeed = null,
+    localResidentDetails = false,
     importedResidentSession = null,
     residentHomes = [],
     placingResident = null,
@@ -368,7 +367,6 @@ export function mountKampungMap(root) {
     spotCamera.cancel();
     map.stop().flyTo(view);
     if (activeMapMode === "kakao") kakaoBridge?.move(view);
-    if (activeMapMode === "vworld") vworldBridge?.move(view);
   }
   function setMapMode(mode) {
     if (
@@ -384,10 +382,6 @@ export function mountKampungMap(root) {
       requestedMapMode = mode;
     }
     spotCamera.cancel();
-    if (mode === "vworld" && !vworldBridge) {
-      bootVWorld();
-      if (!vworldBridge) return setMapMode("three");
-    }
     if (mode === "kakao" && !kakaoBridge) {
       bootKakao();
       return;
@@ -405,40 +399,20 @@ export function mountKampungMap(root) {
     if (mode !== "kakao" && activeMapMode === "kakao" && kakaoBridge)
       map.jumpTo({ ...kakaoBridge.view(), pitch: 54, bearing: -25 });
     activeMapMode = mode;
-    vworldBridge?.setActive(mode === "vworld");
     root.dataset.mapMode = mode;
     $("#kakao-map").hidden = mode !== "kakao";
-    $("#vworld-map").hidden = mode !== "vworld";
-    $("#vworld-theme").hidden = mode !== "vworld";
     $("#map").style.display = mode === "three" ? "block" : "none";
     $("#kakao-mode").setAttribute("aria-pressed", String(mode === "kakao"));
-    $("#three-mode").setAttribute(
-      "aria-pressed",
-      String(
-        mode === "vworld" ||
-          (mode === "three" && !import.meta.env.VITE_VWORLD_API_KEY),
-      ),
-    );
     $("#gis-mode").setAttribute("aria-pressed", String(mode === "three"));
-    $(".view-badge b").textContent =
-      mode === "kakao"
-        ? "Kakao 2D"
-        : mode === "vworld"
-          ? "VWorld 3D"
-          : "3D GIS";
+    $(".view-badge b").textContent = mode === "kakao" ? "Kakao 2D" : "3D GIS";
     $("#tilt").textContent = mode === "kakao" ? "3D" : "2D";
     $("#kakao-status").textContent =
-      mode === "vworld"
-        ? "VWorld 3D · spot & outline KAF"
-        : mode === "kakao"
-          ? "Kakao Maps · 2D"
-          : "GIS · Three.js";
+      mode === "kakao" ? "Kakao Maps · 2D" : "GIS · Three.js";
     updateSurveyUI();
     if (mode === "kakao") {
       kakaoBridge.relayout();
       kakaoBridge.move(kakaoView);
-    } else if (mode === "vworld") vworldBridge?.activate();
-    else {
+    } else {
       map.resize();
       if (mode === "three") {
         updateMiniature();
@@ -475,11 +449,7 @@ export function mountKampungMap(root) {
       bridge.selectSpot(hasSpotSelection ? selected : null);
       if (activeMapMode === "kakao")
         $("#kakao-status").textContent = "Kakao Maps · 2D";
-      if (
-        requestedMapMode === "kakao" ||
-        (!userSelectedProvider && !import.meta.env.VITE_VWORLD_API_KEY)
-      )
-        setMapMode("kakao");
+      if (requestedMapMode === "kakao") setMapMode("kakao");
     } catch (error) {
       if (!destroyed) {
         if (requestedMapMode === "kakao") {
@@ -491,127 +461,15 @@ export function mountKampungMap(root) {
             ? "Kakao 환경변수 미반영 · 개발 서버 재시작 필요"
             : `Kakao SDK 연결 실패 · JavaScript 키 / SDK 도메인 ${location.origin} 등록 확인 · 버튼으로 재시도`;
         $("#kakao-mode").title = message;
-        if (activeMapMode === "kakao" || !import.meta.env.VITE_VWORLD_API_KEY)
-          $("#kakao-status").textContent = message;
+        $("#kakao-status").textContent = message;
       }
     } finally {
       kakaoLoading = false;
       revealLoadedMap();
     }
   }
-  $("#kakao-mode").onclick = () => {
-    userSelectedProvider = false;
-    setMapMode("kakao");
-  };
-  $("#three-mode").onclick = () => {
-    userSelectedProvider = true;
-    setMapMode(import.meta.env.VITE_VWORLD_API_KEY ? "vworld" : "three");
-  };
-  $("#gis-mode").onclick = () => {
-    userSelectedProvider = true;
-    setMapMode("three");
-  };
-  let nativeOutlines = true;
-  $("#vworld-theme").onclick = () => {
-    nativeOutlines = !nativeOutlines;
-    vworldBridge?.setTheme(nativeOutlines);
-    $("#vworld-theme").textContent = nativeOutlines
-      ? "Outline aktif"
-      : "Outline nonaktif";
-    $("#vworld-theme").setAttribute("aria-pressed", String(nativeOutlines));
-  };
-  const vworldSpotSurveys = new Map();
-  function syncVWorldSpots() {
-    if (!vworldBridge) return;
-    vworldBridge?.setSpots(
-      [...placeRegistry.values()].filter(visibleMapSpot).map((p) => ({
-        ...p,
-        surveyId:
-          ["home", "resident"].includes(p.type) && !canShowExactResident(p)
-            ? null
-            : p.surveyId ||
-              (p.type === "mosque"
-                ? assumedBuildings.find((f) => f.properties.role === "mosque")
-                    ?.properties.id
-                : (() => {
-                    const key = p.id + ":" + p.coords?.join(",");
-                    if (!vworldSpotSurveys.has(key))
-                      vworldSpotSurveys.set(
-                        key,
-                        matchSpotBuilding([...buildingViews.values()], p.coords)
-                          ?.properties.id || null,
-                      );
-                    return vworldSpotSurveys.get(key);
-                  })()),
-      })),
-      lang,
-    );
-  }
-  function bootVWorld() {
-    if (vworldBridge || destroyed) return;
-    $("#kakao-status").textContent = "Menghubungkan VWorld 3D…";
-    vworldBridge = mountVWorldMap($("#vworld-map"), {
-      onClose: () => closeSpot(),
-      center: CENTER,
-      signal: requests.signal,
-      onReady: () => {
-        nativeReady = true;
-        $("#kakao-status").textContent = "VWorld 3D · spot & outline KAF";
-        syncVWorldSpots();
-        revealLoadedMap();
-      },
-      onStyled: () => {
-        if (activeMapMode === "vworld")
-          $("#kakao-status").textContent = "VWorld 3D · spot & outline KAF";
-      },
-      onError: () => {
-        $("#kakao-status").textContent = "VWorld belum terhubung · coba 3D GIS";
-        if (activeMapMode === "vworld") pageLoading.failed();
-      },
-      onSelect: (id) => {
-        const p = placeRegistry.get(id);
-        if (!p || placingResident) return;
-        showDetail(p);
-      },
-      onBuildingClick: ({ id, coords }) => {
-        if (placingResident) return;
-        const f =
-          buildingViews.get(id) ||
-          (coords && matchSpotBuilding([...buildingViews.values()], coords));
-        if (!f) return;
-        if (f.properties.category === "mosque") return showDetail(mosque);
-        const home = residentHomes.find(
-          (p) => homeSurveyId(p) === f.properties.id,
-        );
-        if (home) return showHomeDetail(home);
-        showDetail({
-          id: f.properties.id,
-          type: "building",
-          name:
-            [f.properties.name, f.properties.block].filter(Boolean).join(" ") ||
-            f.properties.address,
-          address: f.properties.address,
-          coords: coords || CENTER,
-          surveyId: f.properties.id,
-          properties: {
-            ...f.properties,
-            official: true,
-            height: f.properties.renderHeightM,
-            heightSource: f.properties.heightKind,
-          },
-        });
-      },
-    });
-    if (vworldBridge) {
-      syncVWorldSpots();
-      if (buildingViews.size)
-        vworldBridge.setBuildings(
-          uniqueBuildingFeatures([...buildingViews.values()]),
-        );
-      vworldBridge.setVisibility({ ...visibility });
-      vworldBridge.selectSpot(hasSpotSelection ? selected : null);
-    }
-  }
+  $("#kakao-mode").onclick = () => setMapMode("kakao");
+  $("#gis-mode").onclick = () => setMapMode("three");
   let mosqueLayer,
     mosqueMesh,
     ring,
@@ -869,7 +727,6 @@ export function mountKampungMap(root) {
     if (!visibleMapSpot(p)) return null;
     placeRegistry.set(p.id, p);
     kakaoBridge?.addPlace(p);
-    syncVWorldSpots();
     const el = document.createElement("button");
     setLabelVisible(el, false);
     el.className =
@@ -881,7 +738,8 @@ export function mountKampungMap(root) {
           : "");
     const icon = document.createElement("i");
     el.dataset.category = placeCategory(p);
-    icon.innerHTML = placeIcon(placeCategory(p));
+    el.title = placeHoverLabel(p, lang);
+    icon.innerHTML = placeIcon(placeCategory(p), p);
     const label =
       p.coordinateSource?.precision === "site"
         ? p.name +
@@ -891,7 +749,7 @@ export function mountKampungMap(root) {
             "주소 대표점 · A동 미확인",
             "address reference · A block unverified",
           )
-        : facilityDisplayName(p, lang);
+        : placeDisplayName(p, lang);
     if (p.coordinateSource?.precision === "site")
       el.classList.add("provisional-marker");
     const name = document.createElement("span");
@@ -1085,7 +943,6 @@ export function mountKampungMap(root) {
       );
       placeRegistry.delete(transientSpot.place.id);
       kakaoBridge?.removePlace(transientSpot.place.id);
-      syncVWorldSpots();
       transientSpot = null;
     }
     if (
@@ -1145,11 +1002,6 @@ export function mountKampungMap(root) {
     root.dataset.selectedBuilding = litFeature?.properties.id || "";
     map.triggerRepaint();
     declutterMarkers();
-    syncVWorldSpots();
-    vworldBridge?.selectSpot(hasSpotSelection ? selected : null, {
-      sparkle: play,
-      focus: focus && activeMapMode === "vworld",
-    });
     let footprintSpan = 0;
     let focusCenter = selected?.coords;
     if (litFeature) {
@@ -1229,15 +1081,17 @@ export function mountKampungMap(root) {
     ensureSpotMarker(p);
     applyResidentHighlights();
     syncSpotSelection(sparkle, focus);
-    $("#detail-name").textContent = facilityDisplayName(p, lang);
+    $("#detail-name").textContent = placeDisplayName(p, lang);
     $("#detail-ko").textContent =
       p.localizedName && lang === "ko" ? p.name : p.ko || "";
     $("#detail-address").textContent =
       "⌖ " +
       (p.address ||
-        (validCoordinates(p.coords)
-          ? p.coords.map((x) => x.toFixed(5)).join(", ")
-          : "—"));
+        (p.visibility === "area"
+          ? t("Lokasi perkiraan", "대략적인 위치", "Approximate location")
+          : validCoordinates(p.coords)
+            ? p.coords.map((x) => x.toFixed(5)).join(", ")
+            : "—"));
     $(".mosque-art").style.display = p.type === "mosque" ? "flex" : "none";
     $("#interior-button").style.display = p.type === "mosque" ? "flex" : "none";
     $("#detail-category").textContent =
@@ -1293,14 +1147,29 @@ export function mountKampungMap(root) {
         $("#detail-note").textContent = "";
       } else {
         $("#detail-extra").textContent =
-          t("TMI: nama lokal tercatat sebagai ", "현지 이름: ", "Local name: ") +
-          p.ko;
+          t(
+            "TMI: nama lokal tercatat sebagai ",
+            "현지 이름: ",
+            "Local name: ",
+          ) + p.ko;
         $("#detail-note").textContent = t(
           "Acuan: denah resmi / referensi peta pengguna · pintu masuk dan layanan perlu dikonfirmasi",
           "공식 외곽 / 사용자 지도 참고 · 출입구와 운영 정보 확인 필요",
           "Reference: official outline / user map reference · confirm entrances and services",
         );
       }
+      if (activeMapMode === "three" && p.surveyId === SINGIL_ID)
+        $("#detail-note").textContent = t(
+          "VWorld LoD4 · Fasad KAF mengacu pada foto Pintu 2 dan plaza. Sisi lainnya mengikuti tekstur model.",
+          "VWorld LoD4 · 2번 출구와 광장은 사진을, 나머지 면은 모델 텍스처를 참고한 KAF 입면입니다.",
+          "VWorld LoD4 · KAF facades based on photos of Exit 2 and the plaza, with other sides interpreted from model textures.",
+        );
+      if (isKbriBuilding(p.surveyId))
+        $("#detail-note").textContent = t(
+          "VWorld LoD4 · tinggi model 23,96 m · fasad bergaya KAF berdasarkan foto KBRI.",
+          "VWorld LoD4 · 모델 높이 23.96m · 대사관 사진을 참고한 KAF 입면.",
+          "VWorld LoD4 · model height 23.96 m · KAF facade based on embassy photography.",
+        );
       if (p.id === YEOUIDO_SPOT.id)
         $("#detail-note").textContent = t(
           "Acuan posisi: Kakao Map/Skyview · bentuk fasilitas dan pohon adalah interpretasi visual, bukan survei.",
@@ -1359,9 +1228,13 @@ export function mountKampungMap(root) {
       const info = p.properties;
       const nativeStation =
         activeMapMode === "three" && isStationBuilding(p.surveyId || p.id);
-      if (nativeStation) {
+      const nativeMall = activeMapMode === "three" && (p.surveyId || p.id) === TIMES_SQUARE_ID;
+      const nativeSingil = activeMapMode === "three" && (p.surveyId || p.id) === SINGIL_ID;
+      if (nativeStation || nativeMall || nativeSingil) {
+        const modelHeight = nativeSingil ? SINGIL_HEIGHT
+          : nativeMall ? TIMES_SQUARE_HEIGHT : YEONGDEUNGPO_STATION.modelHeightM;
         $("#detail-extra").textContent =
-          `${t("Bentang vertikal model LoD4", "LoD4 모델 수직 범위", "LoD4 model vertical extent")}: ${YEONGDEUNGPO_STATION.modelHeightM.toFixed(2)} m`;
+          `${t("Bentang vertikal model LoD4", "LoD4 모델 수직 범위", "LoD4 model vertical extent")}: ${modelHeight.toFixed(2)} m`;
         if (Number(info.heightM) > 0)
           $("#detail-extra").textContent +=
             ` · ${t("Tinggi registrasi blok", "등록 건물 높이", "Registered block height")}: ${info.heightM} m`;
@@ -1454,6 +1327,8 @@ export function mountKampungMap(root) {
       else if (
         activeMapMode === "three" &&
         info.facadeStyle &&
+        p.id !== TIMES_SQUARE_ID &&
+        p.id !== SINGIL_ID &&
         !isStationBuilding(p.id) &&
         !isStationEastBuilding(p.id) &&
         !isAssemblyBuilding(p.id)
@@ -1550,7 +1425,7 @@ export function mountKampungMap(root) {
       transientSpot = null;
     }
     applyResidentHighlights();
-    if (restore && previous && activeMapMode !== "vworld")
+    if (restore && previous)
       moveCamera({
         ...previous,
         duration: reducedMotion.matches ? 0 : 1100,
@@ -1598,7 +1473,6 @@ export function mountKampungMap(root) {
   function smoothZoom(delta) {
     spotCamera.cancel();
     if (activeMapMode === "kakao") return kakaoBridge?.zoom(delta);
-    if (activeMapMode === "vworld") return vworldBridge?.zoom(delta);
     const current = map.getZoom();
     buttonZoomTarget = Math.max(
       map.getMinZoom(),
@@ -1629,26 +1503,16 @@ export function mountKampungMap(root) {
   $("#zoom-out").onclick = () => smoothZoom(-1);
   $("#north").onclick = () => {
     spotCamera.cancel();
-    if (activeMapMode === "vworld") vworldBridge?.north();
-    else map.easeTo({ bearing: 0 });
+    map.easeTo({ bearing: 0 });
   };
-  $("#tilt").onclick = () => {
-    userSelectedProvider = activeMapMode === "kakao";
-    setMapMode(
-      activeMapMode === "kakao"
-        ? import.meta.env.VITE_VWORLD_API_KEY
-          ? "vworld"
-          : "three"
-        : "kakao",
-    );
-  };
+  $("#tilt").onclick = () =>
+    setMapMode(activeMapMode === "kakao" ? "three" : "kakao");
   root.querySelectorAll("[data-layer]").forEach(
     (input) =>
       (input.onchange = () => {
         const key = input.dataset.layer;
         visibility[key] = input.checked;
         kakaoBridge?.setVisibility(key, input.checked);
-        vworldBridge?.setVisibility({ ...visibility });
         markers
           .filter(
             (m) => m.type === key || (key === "warga" && m.type === "resident"),
@@ -1696,9 +1560,10 @@ export function mountKampungMap(root) {
   function updateLanguage() {
     document.documentElement.lang = lang;
     for (const { marker, place } of markers) {
-      if (!place.localizedName) continue;
       const element = marker.getElement();
-      const label = facilityDisplayName(place, lang);
+      element.title = placeHoverLabel(place, lang);
+      if (!place.localizedName && place.visibility !== "area") continue;
+      const label = placeDisplayName(place, lang);
       element.querySelector(".place-name").textContent = label;
       element.setAttribute("aria-label", label);
     }
@@ -1729,7 +1594,6 @@ export function mountKampungMap(root) {
     });
     if ($("#detail").style.display === "block")
       showDetail(selected, { sparkle: false });
-    syncVWorldSpots();
     updateResidentSummary();
     updateSurveyUI();
     updateClock();
@@ -1748,7 +1612,10 @@ export function mountKampungMap(root) {
     const q = e.target.value.trim().toLowerCase();
     if (!q) return;
     let p = [mosque, ...facilities, ...residents].find(
-      (p) => residentSearchText(p).includes(q) || p.en?.toLowerCase().includes(q),
+      (p) =>
+        residentSearchText(p).includes(q) ||
+        placeDisplayName(p, lang).toLowerCase().includes(q) ||
+        p.en?.toLowerCase().includes(q),
     );
     if (!p) {
       const feature = [...buildingViews.values()].find(({ properties: info }) =>
@@ -1995,7 +1862,11 @@ export function mountKampungMap(root) {
           cache: "no-store",
           signal: requests.signal,
         });
-        if (r.ok) localResidentSeed = normalizeResidents(await r.json());
+        if (r.ok) {
+          const source = await r.json();
+          localResidentSeed = normalizeResidents(source);
+          localResidentDetails = source.localDetails === true;
+        }
       } catch {
         if (destroyed) return;
         toast(
@@ -2007,6 +1878,17 @@ export function mountKampungMap(root) {
         );
       }
     }
+  }
+  function usesLocalResidentDetails() {
+    return (
+      import.meta.env.DEV && localResidentDetails && !importedResidentSession
+    );
+  }
+  function canShowExactResident(place) {
+    return (
+      hasResidentConsent(place) ||
+      (usesLocalResidentDetails() && place?.visibility === "tepat")
+    );
   }
   function readResidents() {
     let records = importedResidentSession || localResidentSeed || [];
@@ -2037,25 +1919,27 @@ export function mountKampungMap(root) {
     } catch {}
     // Browser-only imports/old placements are private input, never a consent bypass.
     // Reapply the projection after merging, including the lat/lng aliases.
-    return publicResidents(
-      records.map((p) => {
-        const location =
-          locations && typeof locations === "object"
-            ? locations[p.buildingId] ||
-              locations[`area-${p.id}`] ||
-              locations[`resident-${p.id}`]
-            : null;
-        return validCoordinates(location?.coords)
-          ? {
-              ...p,
-              coords: location.coords,
-              lng: location.coords[0],
-              lat: location.coords[1],
-              coordinateSource: "manual",
-            }
-          : p;
-      }),
-    );
+    const withPlacements = records.map((p) => {
+      const location =
+        locations && typeof locations === "object"
+          ? locations[p.buildingId] ||
+            locations[`area-${p.id}`] ||
+            locations[`resident-${p.id}`]
+          : null;
+      return validCoordinates(location?.coords)
+        ? {
+            ...p,
+            coords: location.coords,
+            lng: location.coords[0],
+            lat: location.coords[1],
+            coordinateSource: "manual",
+          }
+        : p;
+    });
+    if (usesLocalResidentDetails()) {
+      return withPlacements.map((p) => ({ ...p, visibility: "tepat" }));
+    }
+    return publicResidents(withPlacements);
   }
   function inStudyArea(coords) {
     return validCoordinates(coords) && inDistrict(coords);
@@ -2204,7 +2088,6 @@ export function mountKampungMap(root) {
       .forEach((m) => setLabelVisible(m.marker.getElement(), visibility.warga));
     miniatureRoutes = lines.features.map((f) => f.geometry.coordinates);
     diorama?.setRoutes(miniatureRoutes);
-    vworldBridge?.setRoutes(miniatureRoutes);
     kakaoBridge?.setRoutes(miniatureRoutes);
     renderHomeHighlights();
     updateSurveyModels();
@@ -2421,7 +2304,13 @@ export function mountKampungMap(root) {
       t("Anggota keluarga", "가구원 수", "Household members"),
       Number.isInteger(p.members)
         ? `${p.members} ${t("orang", "명", "people")}`
-        : null,
+        : p.visibility === "area"
+          ? t(
+              "Disembunyikan untuk privasi",
+              "개인정보 보호로 비공개",
+              "Hidden for privacy",
+            )
+          : null,
     );
     addDetailRow(t("Waktu pindah", "이주 시기", "Moved in"), p.movedAt);
     addDetailRow(
@@ -2539,24 +2428,32 @@ export function mountKampungMap(root) {
         ),
       );
     }
-    const sameBuilding = p.buildingId
+    const nearbyFamilies = p.buildingId
       ? residents.filter((r) => r.buildingId === p.buildingId)
       : [];
-    if (sameBuilding.length > 1) {
+    if (nearbyFamilies.length > 1) {
       const group = document.createElement("div");
       group.className = "family-choices";
       const label = document.createElement("span");
-      label.textContent = t(
-        "Satu bangunan",
-        "같은 건물의 가구",
-        "Households in this building",
-      );
+      label.textContent =
+        p.visibility === "area"
+          ? t(
+              `${nearbyFamilies.length} keluarga di area ini`,
+              `이 지역의 ${nearbyFamilies.length}가구`,
+              `${nearbyFamilies.length} households in this area`,
+            )
+          : t(
+              "Satu bangunan",
+              "같은 건물의 가구",
+              "Households in this building",
+            );
       group.append(label);
-      for (const family of sameBuilding) {
+      for (const family of nearbyFamilies) {
         const btn = document.createElement("button");
-        btn.textContent = family.name;
+        btn.textContent = placeDisplayName(family, lang);
         btn.classList.toggle("selected", family.id === p.id);
-        btn.onclick = () => showDetail(family);
+        btn.setAttribute("aria-pressed", String(family.id === p.id));
+        btn.onclick = () => showDetail(family, { sparkle: false });
         group.append(btn);
       }
       $("#detail-extra").append(group);
@@ -2590,7 +2487,9 @@ export function mountKampungMap(root) {
           const element = document.createElement("button");
           element.className = "poi resident-marker outside-marker";
           element.textContent =
-            p.name + " · " + t("luar area", "구역 밖", "outside area");
+            placeDisplayName(p, lang) +
+            " · " +
+            t("luar area", "구역 밖", "outside area");
           element.onclick = () => showDetail(p);
           outsideResidentMarker = new maplibregl.Marker({ element })
             .setLngLat(p.coords)
@@ -2645,13 +2544,15 @@ export function mountKampungMap(root) {
     function renderList() {
       const query = search.value.toLowerCase();
       list.replaceChildren();
-      for (const p of residents.filter((p) =>
-        residentSearchText(p).includes(query),
+      for (const p of residents.filter(
+        (p) =>
+          residentSearchText(p).includes(query) ||
+          placeDisplayName(p, lang).toLowerCase().includes(query),
       )) {
         const button = document.createElement("button");
         button.className = "resident-row";
         const title = document.createElement("b");
-        title.textContent = p.name;
+        title.textContent = placeDisplayName(p, lang);
         const count = document.createElement("span");
         count.className = "member-count";
         count.textContent = Number.isInteger(p.members)
@@ -3054,16 +2955,23 @@ export function mountKampungMap(root) {
       if (!destroyed) console.warn("Official outlines unavailable", error);
     }
   }
+  const homesBySurvey = new Map();
   function bindOfficialInteraction(layer) {
     map.on("mousemove", layer, (event) => {
       if (map.isMoving()) return;
       const f = event.features[0];
       map.getCanvas().style.cursor = "pointer";
-      $("#hover-label").textContent =
-        `${f.properties.address} · ${f.properties.renderHeightM > 0 ? f.properties.renderHeightM + " m" + (f.properties.heightEstimated ? t(" · estimasi", " · 추정", " · estimated") : "") : t("tinggi belum tersedia", "높이 미기재", "height unavailable")}`;
-      if (activeMapMode === "three" && isStationBuilding(f.properties.id))
-        $("#hover-label").textContent =
-          `${f.properties.address} · VWorld LoD4 · ${YEONGDEUNGPO_STATION.modelHeightM.toFixed(2)} m (${t("kompleks", "복합 모델", "complex")})`;
+      if (event.originalEvent.target?.closest?.(".poi")) {
+        $("#hover-label").style.display = "none";
+        return;
+      }
+      const id = String(f.properties.id);
+      const home = visibility.warga && homesBySurvey.get(id);
+      const properties = buildingViews.get(id)?.properties || f.properties;
+      $("#hover-label").textContent = placeHoverLabel(
+        home || { type: "building", properties },
+        lang,
+      );
       $("#hover-label").style.cssText =
         `display:block;left:${event.point.x + 12}px;top:${event.point.y - 30}px`;
       if (officialHovered)
@@ -3179,14 +3087,6 @@ export function mountKampungMap(root) {
     }
   }
   function updateSurveyUI() {
-    if (activeMapMode === "vworld") {
-      $("#load-state").textContent = t(
-        `${(buildingStats?.total || buildingViews.size).toLocaleString()} denah acuan outline · model native VWorld`,
-        `외곽선 기준 도형 ${(buildingStats?.total || buildingViews.size).toLocaleString()}개 · VWorld 원본 모델`,
-        `${(buildingStats?.total || buildingViews.size).toLocaleString()} outline reference footprints · native VWorld models`,
-      );
-      return;
-    }
     if (buildingSurveys.length)
       $("#load-state").textContent = t(
         `${((buildingStats?.official || 0) + (buildingStats?.model || 0) + (buildingStats?.estimated || 0)).toLocaleString()} bangunan 3D · ${(buildingStats?.model || 0).toLocaleString()} tinggi model VWorld · ${(buildingStats?.estimated || 0).toLocaleString()} tinggi estimasi · ${(buildingStats?.deferred || 0).toLocaleString()} struktur ditunda`,
@@ -3207,28 +3107,35 @@ export function mountKampungMap(root) {
       ...assemblyFeatures,
     ];
     const categories = new Map();
-    for (const place of facilities.filter((p) =>
-      [
-        "school",
-        "hospital",
-        "police",
-        "townhall",
-        "library",
-        "marketplace",
-        "community_centre",
-        "station",
-        "subway",
-      ].includes(p.amenity),
+    for (const place of facilities.filter(
+      (p) =>
+        p.localizedName ||
+        [
+          "school",
+          "hospital",
+          "police",
+          "townhall",
+          "embassy",
+          "library",
+          "marketplace",
+          "community_centre",
+          "station",
+          "subway",
+        ].includes(p.amenity),
     )) {
-      const feature = matchSpotBuilding(features, place.coords);
-      if (feature)
-        categories.set(
-          feature.properties.id,
-          place.amenity === "school" ? "school" : "facility",
-        );
+      const id =
+        place.surveyId ||
+        matchSpotBuilding(features, place.coords)?.properties.id;
+      if (id)
+        categories.set(id, place.amenity === "school" ? "school" : "facility");
     }
-    for (const home of residentHomes)
-      if (homeSurveyId(home)) categories.set(homeSurveyId(home), "home");
+    homesBySurvey.clear();
+    for (const home of residentHomes) {
+      const id = homeSurveyId(home);
+      if (!id) continue;
+      categories.set(id, "home");
+      homesBySurvey.set(id, home);
+    }
     for (const feature of assumedBuildings)
       if (feature.properties.role === "mosque")
         categories.set(feature.properties.id, "mosque");
@@ -3254,6 +3161,16 @@ export function mountKampungMap(root) {
       const appearance = buildingAppearance(feature.properties, {
         category: isStationEastBuilding(id) ? "apartment" : categories.get(id),
       });
+      if (id === TIMES_SQUARE_ID || id === SINGIL_ID) {
+        appearance.renderHeightM = id === SINGIL_ID ? SINGIL_HEIGHT : TIMES_SQUARE_HEIGHT;
+        appearance.heightKind = "vworld-3d-model";
+        appearance.heightEstimated = false;
+      }
+      if (isKbriBuilding(id)) {
+        appearance.renderHeightM = KBRI_MODEL_HEIGHT_M;
+        appearance.heightKind = "vworld-3d-model";
+        appearance.heightEstimated = false;
+      }
       const properties = {
         ...feature.properties,
         ...appearance,
@@ -3297,11 +3214,6 @@ export function mountKampungMap(root) {
     root.dataset.estimatedHeights = String(uniqueCounts.estimated);
     miniatureVersion++;
     if (activeMapMode === "three") updateMiniature();
-    vworldSpotSurveys.clear();
-    vworldBridge?.setBuildings(
-      uniqueBuildingFeatures([...buildingViews.values()]),
-    );
-    syncVWorldSpots();
     if (map.getSource("official-outlines"))
       map
         .getSource("official-outlines")
@@ -3415,9 +3327,7 @@ export function mountKampungMap(root) {
       showDetail(mosque, { sparkle: false });
   }
   updateSurveyUI();
-  bootKakao();
-  if (initialGIS) setMapMode("three");
-  else if (import.meta.env.VITE_VWORLD_API_KEY) setMapMode("vworld");
+  setMapMode("three");
   return () => {
     destroyed = true;
     cancelLoadingRender();
@@ -3426,7 +3336,6 @@ export function mountKampungMap(root) {
     detailMotion.destroy();
     spotJourney.clear();
     kakaoBridge?.destroy();
-    vworldBridge?.destroy();
     diorama?.dispose();
     requests.abort();
     eventCleanup.abort();
