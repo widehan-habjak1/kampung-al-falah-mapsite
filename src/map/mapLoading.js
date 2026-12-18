@@ -29,7 +29,7 @@ export function createMapLoading(doc = document) {
     clearTimeout(leaving);
     leaving = undefined;
     hint.textContent =
-      "Peta masih membutuhkan waktu. Kamu bisa mencoba lagi atau membuka tampilan yang sudah tersedia.";
+      "지도를 불러오는 데 시간이 조금 더 걸리고 있어요. 다시 시도하거나 지금까지 준비된 지도를 먼저 볼 수 있어요.";
     actions.hidden = false;
   }
   function start() {
@@ -43,7 +43,7 @@ export function createMapLoading(doc = document) {
     app.inert = true;
     app.setAttribute("aria-busy", "true");
     actions.hidden = true;
-    hint.textContent = "Sebentar lagi, kita sampai di kampung.";
+    hint.textContent = "잠시만요, 곧 마을에 도착해요.";
     slow = setTimeout(failed, 30000);
     return generation;
   }
