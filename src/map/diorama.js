@@ -528,7 +528,7 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
     clear(routes);
     if (!paths.length) return;
     // Route-only connections may leave the district (e.g. Sillim). Keep the
-    // environment bounds unchanged; expand clipping for blue route geometry only.
+    // environment bounds unchanged; expand clipping for route geometry only.
     const routeBounds = bounds.map((point) => [...point]);
     for (const path of paths)
       for (const point of path) {
@@ -538,14 +538,15 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
           routeBounds[1][axis] = Math.max(routeBounds[1][axis], point[axis]);
         }
       }
-    // Unlit layers keep the blue route visible in sunlight and shadow. Depth
+    // Unlit layers keep the green route visible in sunlight and shadow. Depth
     // testing still lets buildings occlude it; no line is drawn through a wall.
     for (const [index, [width, color, opacity]] of [
-      [8, "#2879ff", 0.08],
-      [5, "#2879ff", 0.16],
-      [2.8, "#3b9eff", 0.38],
-      [1.4, "#147bff", 0.95],
-      [0.45, "#c7edff", 1],
+      // KAF green, matching the --rumah / --brand tokens.
+      [8, "#1e9e55", 0.08],
+      [5, "#1e9e55", 0.16],
+      [2.8, "#3faf5a", 0.38],
+      [1.4, "#23934a", 0.95],
+      [0.45, "#e3f8e6", 1],
     ].entries()) {
       const line = new THREE.Mesh(
         strips(paths, width, 0.1 + index * 0.003, project, routeBounds),

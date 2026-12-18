@@ -250,3 +250,42 @@ export function residentRoute(p, router) {
     return null;
   }
 }
+
+/** Round each corner of a [lng, lat] path with a short quadratic curve.
+ * The route keeps its start and end points and stays within `radiusM` of
+ * every original corner, so it still follows the same streets. */
+export function smoothPath(path, radiusM = 14, steps = 6) {
+  if (!Array.isArray(path) || path.length < 3) return path;
+  const lat0 = (path[0][1] * Math.PI) / 180;
+  const kx = 111320 * Math.cos(lat0),
+    ky = 110540;
+  const len = (a, b) => Math.hypot((b[0] - a[0]) * kx, (b[1] - a[1]) * ky);
+  const toward = (from, to, metres) => {
+    const t = Math.min(1, metres / (len(from, to) || 1));
+    return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+  };
+  const out = [path[0]];
+  for (let i = 1; i < path.length - 1; i++) {
+    const prev = path[i - 1],
+      corner = path[i],
+      next = path[i + 1];
+    // Never cut more than 45% of either leg, so short zig-zags stay intact.
+    const r = Math.min(radiusM, len(prev, corner) * 0.45, len(corner, next) * 0.45);
+    if (r < 0.5) {
+      out.push(corner);
+      continue;
+    }
+    const a = toward(corner, prev, r),
+      b = toward(corner, next, r);
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps,
+        u = 1 - t;
+      out.push([
+        u * u * a[0] + 2 * u * t * corner[0] + t * t * b[0],
+        u * u * a[1] + 2 * u * t * corner[1] + t * t * b[1],
+      ]);
+    }
+  }
+  out.push(path[path.length - 1]);
+  return out;
+}

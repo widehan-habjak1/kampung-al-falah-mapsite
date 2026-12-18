@@ -197,7 +197,9 @@ function DetailCard() {
         <button id="close-detail" className="detail-close" aria-label={c.close}>
           <Fig name="card-x.svg" />
         </button>
-        <span className="detail-avatar" aria-hidden="true"></span>
+        <span className="detail-avatar" aria-hidden="true">
+          <Fig name="card-house.svg" className="avatar-icon" />
+        </span>
       </div>
       <div className="mosque-art">
         <div className="art-lines"></div>

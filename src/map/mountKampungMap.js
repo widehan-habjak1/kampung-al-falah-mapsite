@@ -85,6 +85,7 @@ import {
   canShowExactResident as hasResidentConsent,
   visibleMapSpot,
   residentRoute,
+  smoothPath,
   residentSearchText,
   validCoordinates,
   groupHomes,
@@ -2084,9 +2085,9 @@ export function mountKampungMap(root) {
   $("#sources").onclick = () =>
     openInfo(
       t(
-        "<h2>Sumber & akurasi data</h2><p>Peta 3D tidak memakai bangunan, jalan, POI, taman atau tile OSM. Peta dasar: VWorld WMTS. Denah bangunan: 국토교통부 / VWorld GIS건물통합정보 (CC BY); tinggi resmi positif dari VWorld dan pemeriksaan register 건축HUB. Pencocokan 건축HUB memakai GIS ID → nomor register dan persil yang sama. Jika tinggi register kosong, tinggi model native 3D VWorld yang cocok secara poligon dipakai dan ditandai terpisah. Jika kedua sumber kosong, volume dilengkapi dengan estimasi jumlah lantai × 3,1–3,5 m, atau tinggi tipologi jika lantai juga kosong. Estimasi ditandai jelas dan tidak mengubah tinggi resmi. Bangunan di bawah 30 m² ditunda tampilnya sampai ditinjau; rumah warga dan model khusus dikecualikan dari penyaringan ukuran. Ini kebijakan tampilan, bukan bukti bangunan tersebut tidak ada.</p><p>Kakao Map/Skyview menjadi acuan pencocokan visual. Semua denah belum diperiksa satu per satu terhadap Kakao; poligon dan tinggi bukan hasil ekstraksi Kakao. Fasad memakai warna tekstur UV VWorld bila model cocok dengan poligon; jendela dan sisi tersembunyi tetap interpretasi. Fasad tanpa pasangan masih ilustrasi tipologi. Roadview Kakao belum diperiksa per gedung. Lokasi fasilitas memakai jangkar denah resmi, bukan pintu masuk terverifikasi. POI lama yang belum dipindahkan tidak ditampilkan.</p><p>Cakupan mengikuti batas administrasi resmi Yeongdeungpo-gu (VWorld LT_C_ADSIGG_INFO, 11560). Bangunan mempertahankan poligon asli dengan titik interior di dalam distrik. Sillim hanya menampilkan pin warga dan rute biru, tanpa lingkungan 3D. Jalan VWorld LT_L_SPRD dipisah antara jalan tampilan di dalam distrik dan jaringan routing yang dapat melewati luar distrik. Lebar dan tiang lampu adalah ilustrasi. Rute biru mengikuti jaringan lokal ini; akses jalan kaki dan perbedaan elevasi belum diverifikasi. Taman: Yeouido mengikuti Kakao/Skyview; Yeongdeungpo mengikuti foto peta pengguna yang disejajarkan dengan GIS. Batas dan pohon adalah interpretasi, bukan survei. Taman lama lainnya ditunda.</p><p>Cahaya mengikuti waktu Seoul dan Open-Meteo; jika jadwal matahari belum tersedia, dipakai perkiraan 06:00–18:00 KST. Eksterior dan interior masjid mengikuti referensi pengguna, volume eksterior masjid memakai tinggi yang tersedia menurut kebijakan sumber di atas; interior tetap demo terpisah.</p>",
+        "<h2>Sumber & akurasi data</h2><p>Peta 3D tidak memakai bangunan, jalan, POI, taman atau tile OSM. Peta dasar: VWorld WMTS. Denah bangunan: 국토교통부 / VWorld GIS건물통합정보 (CC BY); tinggi resmi positif dari VWorld dan pemeriksaan register 건축HUB. Pencocokan 건축HUB memakai GIS ID → nomor register dan persil yang sama. Jika tinggi register kosong, tinggi model native 3D VWorld yang cocok secara poligon dipakai dan ditandai terpisah. Jika kedua sumber kosong, volume dilengkapi dengan estimasi jumlah lantai × 3,1–3,5 m, atau tinggi tipologi jika lantai juga kosong. Estimasi ditandai jelas dan tidak mengubah tinggi resmi. Bangunan di bawah 30 m² ditunda tampilnya sampai ditinjau; rumah warga dan model khusus dikecualikan dari penyaringan ukuran. Ini kebijakan tampilan, bukan bukti bangunan tersebut tidak ada.</p><p>Kakao Map/Skyview menjadi acuan pencocokan visual. Semua denah belum diperiksa satu per satu terhadap Kakao; poligon dan tinggi bukan hasil ekstraksi Kakao. Fasad memakai warna tekstur UV VWorld bila model cocok dengan poligon; jendela dan sisi tersembunyi tetap interpretasi. Fasad tanpa pasangan masih ilustrasi tipologi. Roadview Kakao belum diperiksa per gedung. Lokasi fasilitas memakai jangkar denah resmi, bukan pintu masuk terverifikasi. POI lama yang belum dipindahkan tidak ditampilkan.</p><p>Cakupan mengikuti batas administrasi resmi Yeongdeungpo-gu (VWorld LT_C_ADSIGG_INFO, 11560). Bangunan mempertahankan poligon asli dengan titik interior di dalam distrik. Sillim hanya menampilkan pin warga dan rute hijau, tanpa lingkungan 3D. Jalan VWorld LT_L_SPRD dipisah antara jalan tampilan di dalam distrik dan jaringan routing yang dapat melewati luar distrik. Lebar dan tiang lampu adalah ilustrasi. Rute hijau mengikuti jaringan lokal ini; akses jalan kaki dan perbedaan elevasi belum diverifikasi. Taman: Yeouido mengikuti Kakao/Skyview; Yeongdeungpo mengikuti foto peta pengguna yang disejajarkan dengan GIS. Batas dan pohon adalah interpretasi, bukan survei. Taman lama lainnya ditunda.</p><p>Cahaya mengikuti waktu Seoul dan Open-Meteo; jika jadwal matahari belum tersedia, dipakai perkiraan 06:00–18:00 KST. Eksterior dan interior masjid mengikuti referensi pengguna, volume eksterior masjid memakai tinggi yang tersedia menurut kebijakan sumber di atas; interior tetap demo terpisah.</p>",
         "<h2>출처 및 정확도</h2><p>3D 지도는 OSM 건물·도로·POI·공원·타일을 사용하지 않습니다. 배경과 건물 외곽은 국토교통부 VWorld입니다. VWorld 및 건축HUB의 공식 높이를 우선 사용합니다. 건축HUB는 GIS ID·대장 PK·동일 필지로 대조하며 대장 높이가 없으면 도형 대조된 VWorld 원본 3D 모델 높이를 별도 출처로 사용합니다. 두 높이가 모두 없으면 층수 × 3.1–3.5m 또는 유형별 기본 높이로 3D를 완성합니다. 추정값은 표시하며 공식 높이를 덮어쓰지 않습니다. 30m² 미만 건물은 검토 전까지 숨깁니다. 주민 주택과 별도 모델은 예외입니다. 이는 건물 부재 판정이 아닙니다.</p><p>카카오맵·스카이뷰는 대조 기준이며 모든 외곽을 개별 검증하지 않았습니다. 도형·높이는 카카오 추출 자료가 아닙니다. 시설 표식은 공식 건물 중심이며 출입구가 아닙니다. 이전 미검토 시설·공원은 표시하지 않습니다.</p><p>도로: VWorld LT_L_SPRD, 2026-10-24. 폭과 가로등은 예시이며 보행 접근성·입체교차는 미검증입니다. 여의도공원은 카카오 참고, 영등포공원은 사용자 지도 사진 정합 기반입니다. 조명은 서울 시각과 Open-Meteo를 따릅니다. 마스지드 외관도 위 높이 출처 정책을 따르며 내부 데모는 별도입니다.</p>",
-        "<h2>Sources & accuracy</h2><p>The 3D map uses no OSM buildings, roads, POIs, parks or tiles. Basemap: VWorld WMTS. Buildings: Ministry of Land / VWorld registry outlines (CC BY), with positive official heights from VWorld and 건축HUB register checks. 건축HUB matching uses the GIS ID to register PK bridge and the same parcel. When registry height is missing, a geometrically matched native VWorld 3D model height is used with separate provenance. When both are missing, display estimates use recorded floors × 3.1–3.5 m, or illustrative category defaults when floors are absent. Estimates are labeled and never overwrite official heights. Structures below 30 m² are deferred, except resident homes and dedicated models. Hiding a feature is not evidence that it does not exist.</p><p>Kakao Map/Skyview is the visual comparison reference; individual footprints have not all been verified. Polygons and heights are not extracted from Kakao. Matched facades use sampled VWorld UV texture colours; windows and hidden elevations remain interpretations. Unmatched buildings retain typology facades. Kakao Roadview has not been verified building by building. Facility anchors use registry building centres, not verified entrances. Unmigrated legacy POIs and parks are deferred.</p><p>Extent: official Yeongdeungpo-gu boundary (VWorld LT_C_ADSIGG_INFO, 11560). Buildings use their original polygons with an interior anchor in this district. Sillim has only a resident pin and a road-following blue route, without a 3D environment. Roads: VWorld LT_L_SPRD; display roads are clipped to the district while the routing network may extend outside. Widths, poles and local routes are illustrative; pedestrian access and grade separation are unverified. Yeouido Park follows Kakao references; Yeongdeungpo Park interprets the user's map image aligned to GIS. Lighting follows Seoul time and Open-Meteo, with a 06:00–18:00 KST fallback. The mosque exterior follows the height source policy above; its interior remains a separate illustrative demo.</p>",
+        "<h2>Sources & accuracy</h2><p>The 3D map uses no OSM buildings, roads, POIs, parks or tiles. Basemap: VWorld WMTS. Buildings: Ministry of Land / VWorld registry outlines (CC BY), with positive official heights from VWorld and 건축HUB register checks. 건축HUB matching uses the GIS ID to register PK bridge and the same parcel. When registry height is missing, a geometrically matched native VWorld 3D model height is used with separate provenance. When both are missing, display estimates use recorded floors × 3.1–3.5 m, or illustrative category defaults when floors are absent. Estimates are labeled and never overwrite official heights. Structures below 30 m² are deferred, except resident homes and dedicated models. Hiding a feature is not evidence that it does not exist.</p><p>Kakao Map/Skyview is the visual comparison reference; individual footprints have not all been verified. Polygons and heights are not extracted from Kakao. Matched facades use sampled VWorld UV texture colours; windows and hidden elevations remain interpretations. Unmatched buildings retain typology facades. Kakao Roadview has not been verified building by building. Facility anchors use registry building centres, not verified entrances. Unmigrated legacy POIs and parks are deferred.</p><p>Extent: official Yeongdeungpo-gu boundary (VWorld LT_C_ADSIGG_INFO, 11560). Buildings use their original polygons with an interior anchor in this district. Sillim has only a resident pin and a road-following green route, without a 3D environment. Roads: VWorld LT_L_SPRD; display roads are clipped to the district while the routing network may extend outside. Widths, poles and local routes are illustrative; pedestrian access and grade separation are unverified. Yeouido Park follows Kakao references; Yeongdeungpo Park interprets the user's map image aligned to GIS. Lighting follows Seoul time and Open-Meteo, with a 06:00–18:00 KST fallback. The mosque exterior follows the height source policy above; its interior remains a separate illustrative demo.</p>",
       ) +
         '<p><a href="https://www.vworld.kr/" target="_blank" rel="noreferrer">VWorld · 국토교통부 · CC BY</a><br><a href="https://www.data.go.kr/data/15134735/openapi.do" target="_blank" rel="noreferrer">국토교통부 건축HUB · building register</a><br><a href="https://map.kakao.com/" target="_blank" rel="noreferrer">Kakao Map · visual comparison reference</a><br><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo · CC BY 4.0</a></p>',
     );
@@ -2271,7 +2272,7 @@ export function mountKampungMap(root) {
     residentHomes.forEach(marker);
     const lines = featureCollection(
       residentHomes.flatMap((home) => {
-        const coordinates = residentRoute(home, roadRouter);
+        const coordinates = smoothPath(residentRoute(home, roadRouter));
         return coordinates?.length > 1
           ? [
               {
@@ -2293,9 +2294,9 @@ export function mountKampungMap(root) {
       map.addSource("connections", { type: "geojson", data: lines });
       // Multiple solid strokes create a glow without cutting across buildings.
       for (const [id, width, blur, opacity, color] of [
-        ["connections-glow", 16, 9, 0.3, "#2879ff"],
-        ["connections-halo", 8, 3, 0.65, "#3b9eff"],
-        ["connections", 2.5, 0, 1, "#c7edff"],
+        ["connections-glow", 16, 9, 0.3, "#1e9e55"],
+        ["connections-halo", 8, 3, 0.65, "#3faf5a"],
+        ["connections", 2.5, 0, 1, "#e3f8e6"],
       ])
         map.addLayer(
           {
@@ -2566,6 +2567,10 @@ export function mountKampungMap(root) {
     const dong = /신길\s?(\d)동/.exec(p.address || "")?.[1];
     const area = dong
       ? t(`Singil ${dong}`, `신길${dong}동`, `Singil ${dong}`)
+      : p.kawasan === "singil" || /신길/.test(p.address || "")
+        ? t("Singil", "신길동", "Singil")
+      : p.kawasan === "yeong"
+        ? t("Yeongdeungpobon", "영등포본동", "Yeongdeungpobon")
       : /여의도/.test(p.address || "")
         ? t("Yeouido", "여의도", "Yeouido")
         : /영등포본?동/.test(p.address || "")
@@ -2646,9 +2651,9 @@ export function mountKampungMap(root) {
             )
           : !inStudyArea(p.coords)
             ? t(
-                "Di luar Yeongdeungpo-gu · hanya pin dan rute biru, tanpa model bangunan.",
-                "영등포구 밖 · 주택 표식과 파란 경로만 표시합니다.",
-                "Outside Yeongdeungpo-gu · pin and blue route only, no building model.",
+                "Di luar Yeongdeungpo-gu · hanya pin dan rute hijau, tanpa model bangunan.",
+                "영등포구 밖 · 주택 표식과 초록 경로만 표시합니다.",
+                "Outside Yeongdeungpo-gu · pin and green route only, no building model.",
               )
             : currentHeight > 0
               ? currentView.heightEstimated
@@ -2796,8 +2801,8 @@ export function mountKampungMap(root) {
         toast(
           t(
             "Di luar Yeongdeungpo-gu; hanya pin dan rute jalan ditampilkan.",
-            "영등포구 밖은 주택 표식과 파란 경로만 표시합니다.",
-            "Outside Yeongdeungpo-gu; only the resident pin and blue road route are shown.",
+            "영등포구 밖은 주택 표식과 초록 경로만 표시합니다.",
+            "Outside Yeongdeungpo-gu; only the resident pin and green road route are shown.",
           ),
         );
       }

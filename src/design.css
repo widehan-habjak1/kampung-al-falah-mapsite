@@ -1041,6 +1041,15 @@ html:lang(ko) .application {
   border: 4px solid #fff;
   border-radius: 50%;
   background: var(--rumah);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgb(20 60 40 / 0.18);
+}
+/* The 14 px Figma glyph is a vector; scale it up for the avatar. */
+.application .detail-avatar .avatar-icon {
+  width: 34px;
+  height: 34px;
 }
 .application .detail-card:not([data-kind="resident"]):not([data-kind="home"]) .detail-avatar {
   display: none;

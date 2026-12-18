@@ -238,7 +238,7 @@ export async function mountKakaoMap(container, { center, onSelect, signal }) {
               map: visible.warga ? map : null,
               path: path.map(latLng),
               strokeWeight: 3,
-              strokeColor: "#2879ff",
+              strokeColor: "#23934a",
               strokeOpacity: 0.9,
               strokeStyle: "solid",
             }),
