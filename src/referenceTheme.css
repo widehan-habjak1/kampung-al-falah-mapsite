@@ -593,8 +593,15 @@
   .application .area .navicon {
     display: none;
   }
+  /* Fase 7F: on phones the search panel covers the top band; sit under "Warga KAF". */
+  .application .lighting-control {
+    top: 166px;
+    right: auto;
+    left: 12px;
+  }
+  /* Fase 7F: clear the 108 px search panel (it ends 121 px into the map). */
   .application .residents-toolbar {
-    top: 112px;
+    top: 130px;
     left: 12px;
   }
   .application .residents-toolbar button {
@@ -605,7 +612,7 @@
     display: none;
   }
   .application .weather-card {
-    top: 111px;
+    top: 130px;
     right: 12px;
     font-size: 8px;
   }
@@ -617,7 +624,7 @@
   }
   .application .map-controls {
     right: 12px;
-    top: 178px;
+    top: 190px;
     gap: 5px;
   }
   .application .map-controls button {
@@ -673,6 +680,12 @@
     font-size: 7px;
     gap: 4px;
     padding: 8px;
+  }
+  /* Mouse hints overlap the attribution on phones and do not apply to touch. */
+  @media (pointer: coarse) {
+    .application .instructions {
+      display: none;
+    }
   }
   .application .detail-card {
     top: auto;
@@ -730,6 +743,29 @@
     translate 260ms ease,
     scale 260ms ease,
     visibility 0s 260ms;
+}
+/* Fase 7F: on short phones (e.g. iPhone SE 375×667) the stacked legend covers the
+   zoom/focus buttons. Show it as one icon row above the provider switch; captions
+   stay readable to screen readers. */
+@media (max-width: 600px) and (max-height: 800px) {
+  .illustrated-legend {
+    right: 12px;
+    bottom: 51px;
+    display: flex;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 12px;
+  }
+  .illustrated-legend .legend-caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    min-width: 0;
+    padding: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .application .poi[data-label-visible],

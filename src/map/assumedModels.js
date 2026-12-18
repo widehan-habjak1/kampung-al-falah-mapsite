@@ -92,6 +92,7 @@ export function createPhotoMosque(feature, origin) {
 
 export function disposeBuilding(group) {
   group.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
     o.geometry?.dispose();
     if (o.material)
       for (const m of [].concat(o.material)) {

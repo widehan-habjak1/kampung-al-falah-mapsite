@@ -17,6 +17,20 @@ function isLocalBrowserRequest(req) {
   );
 }
 export default defineConfig({
+  // Fase 7: vendor libraries change rarely; separate chunks cache across deploys
+  // and download in parallel with the app code.
+  build: {
+    chunkSizeWarningLimit: 2500,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/maplibre-gl")) return "maplibre";
+          if (id.includes("node_modules/three")) return "three";
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     {

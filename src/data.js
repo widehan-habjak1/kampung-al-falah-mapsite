@@ -4,6 +4,8 @@ export const BOUNDS = coverage.bounds;
 export const neighborhoodFacilities = [
   {
     id: "daesin-market",
+    // Pin lies inside this registry outline; LoD4 model 53190001 matches it (IoU 0.91).
+    surveyId: "11560-21877-507546",
     type: "facility",
     localizedName: true,
     name: "Pasar Daesin",

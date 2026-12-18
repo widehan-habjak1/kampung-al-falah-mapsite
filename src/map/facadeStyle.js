@@ -1,14 +1,27 @@
 import config from "./facadePilot.json" with { type: "json" };
-import nativeObservations from "./facadeNativeObservations.json" with { type: "json" };
 import coverage from "../mapCoverage.json" with { type: "json" };
 import { buildingCategory } from "./buildingStyle.js";
 import photoMatches from "./facadeMatches.json" with { type: "json" };
 export const facadePhotoMatch = (id) => photoMatches[String(id)] || null;
 
 export const FACADE_PILOT = config;
+// Native LoD4 colour samples (2.8 MB) are fetched from public/data instead of being
+// bundled into the main script; until they arrive buildings use typology colours.
+let nativeObservations = { buildings: {}, metadata: { counts: {} }, tiles: [] };
 export const facadeNativeMatch = (id) =>
   nativeObservations.buildings[String(id)] || null;
-export const FACADE_SOURCE_COUNTS = nativeObservations.metadata.counts;
+export const facadeSourceCounts = () => nativeObservations.metadata.counts;
+export function setFacadeObservations(data) {
+  if (data?.buildings && data?.metadata) nativeObservations = data;
+}
+export async function loadFacadeObservations(signal) {
+  const response = await fetch(
+    `${import.meta.env.BASE_URL}data/facade-native-observations.json`,
+    { signal },
+  );
+  if (!response.ok) throw new Error(`facade observations ${response.status}`);
+  setFacadeObservations(await response.json());
+}
 // A finite display palette keeps shared GPU materials bounded. Raw observed RGB
 // remains in the audit; shadowed photography is lifted for readable daytime walls.
 const wallPalette = [

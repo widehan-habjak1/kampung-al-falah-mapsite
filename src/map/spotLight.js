@@ -1,3 +1,7 @@
+import westShell from "../../blender/references/lane/41920990.json" with { type: "json" };
+import southShell from "../../blender/references/lane/41920213.json" with { type: "json" };
+import { appendAnnexShell } from "./mosqueAnnex.js";
+import mosque from "./mosqueLod4.json" with { type: "json" };
 import { SINGIL_ID, createSingilGeometry } from "./singilModel.js";
 import { isStationBuilding, stationSelectionGeometry } from "./stationModel.js";
 import {
@@ -25,7 +29,7 @@ export function createSpotLight(project) {
     started = -Infinity;
     delete root.userData.selectedId;
   }
-  function select(feature, { sparkle = false, reduced = false } = {}) {
+  function select(feature, { sparkle = false, reduced = false, makeShell = null } = {}) {
     if (!feature) {
       clear();
       return;
@@ -46,10 +50,24 @@ export function createSpotLight(project) {
       const nativeMall = feature.properties.id === TIMES_SQUARE_ID;
       const nativeStation = isStationBuilding(feature.properties.id);
       const nativeSingil = feature.properties.id === SINGIL_ID;
-      const useMesh = nativeMall || nativeStation || nativeSingil;
+      const shellData = feature.properties.mosqueLod4 ? mosque
+        : feature.properties.lanePart === "West" ? westShell
+        : feature.properties.lanePart === "South" ? southShell : null;
+      const useMesh = !!makeShell || nativeMall || nativeStation || nativeSingil || !!shellData;
       for (const rings of useMesh ? [null] : polygons) {
         let geometry;
-        if (nativeStation) geometry = stationSelectionGeometry(project);
+        if (makeShell) geometry = makeShell();
+        else if (shellData) {
+          geometry = new THREE.BufferGeometry();
+          const vertices = shellData.positions.flatMap(([lon, lat, h]) => {
+            const p = project([lon, lat]);
+            return [p.x, h, -p.y];
+          });
+          const indices = [...shellData.indices];
+          if (shellData === mosque) appendAnnexShell(vertices, indices, project);
+          geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+          geometry.setIndex(indices);
+        } else if (nativeStation) geometry = stationSelectionGeometry(project);
         else if (nativeSingil) geometry = createSingilGeometry(project);
         else if (nativeMall) {
           geometry = createTimesSquareGeometry(project);

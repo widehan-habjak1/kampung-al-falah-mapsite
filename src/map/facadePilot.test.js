@@ -204,13 +204,16 @@ test("image-reviewed apartment styling is isolated to its GIS id and does not re
 });
 
 test("native texture colours require a unique polygon match and preserve source geometry/heights", async () => {
-  const { facadeNativeMatch, FACADE_SOURCE_COUNTS } =
+  const { facadeNativeMatch, facadeSourceCounts, setFacadeObservations } =
     await import("./facadeStyle.js");
   const observations = JSON.parse(
     fs.readFileSync(
-      new URL("./facadeNativeObservations.json", import.meta.url),
+      new URL("../../public/data/facade-native-observations.json", import.meta.url),
     ),
   );
+  assert.equal(facadeNativeMatch(Object.keys(observations.buildings)[0]), null);
+  setFacadeObservations(observations);
+  const FACADE_SOURCE_COUNTS = facadeSourceCounts();
   assert.equal(
     Object.keys(observations.buildings).length,
     FACADE_SOURCE_COUNTS.matchedFootprints,

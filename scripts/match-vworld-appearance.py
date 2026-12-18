@@ -37,6 +37,6 @@ def main():
   buildings[features[i]['properties']['id']]={**best,'tile':tileids[url]}
  counts['matchedFootprints']=len(buildings);counts['modelsWithTextureObservations']=len(observations);counts['sourceFeatures']=len(features)
  report={'source':'VWorld native LoD4 embedded KTX2 texture UV samples','checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),'counts':dict(counts),'method':'Per-model UV samples; vertical walls separated from upper horizontal roof faces. Dominant sampled colours matched to the exact GIS footprint by unique polygon overlap. No nearest-neighbour transfer.','limitations':'Colour observations only, not reproduced photo textures. Window rhythm, hidden elevations and roof shape remain procedural interpretations. No Kakao Roadview or KAF browser verification performed in this run.'}
- target=ROOT/'src/map/facadeNativeObservations.json';target.write_text(json.dumps({'metadata':report,'tiles':tiles,'buildings':buildings},ensure_ascii=False,separators=(',',':'))+'\n')
+ target=ROOT/'public/data/facade-native-observations.json';target.write_text(json.dumps({'metadata':report,'tiles':tiles,'buildings':buildings},ensure_ascii=False,separators=(',',':'))+'\n')
  (ROOT/'public/data/building-facade-audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n');print(json.dumps(report,ensure_ascii=False,indent=2))
 if __name__=='__main__':main()

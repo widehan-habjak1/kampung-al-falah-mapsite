@@ -1,0 +1,4 @@
+interface:
+  display_name: "PKAF Blender"
+  short_description: "Integrate Blender landmarks into Peta KAF"
+  default_prompt: "Use $pkaf-blender to verify a landmark GLB and its placement and interactions in PKAF."

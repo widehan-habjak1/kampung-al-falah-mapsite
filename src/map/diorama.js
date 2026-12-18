@@ -285,7 +285,8 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
       features.map((f) => [f, project(polygons(f)[0][0][0]).lengthSq()]),
     );
     features = [...features].sort((a, b) => distance.get(a) - distance.get(b));
-    let count = 0;
+    let count = 0,
+      sliceStart = performance.now();
     for (let i = 0; i < features.length; i++) {
       if (disposed || token !== generation) {
         disposePending();
@@ -404,7 +405,11 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
         }
       }
       count++;
-      if (i % 220 === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+      // Yield by time, not count, so the page stays responsive while building.
+      if (i === 0 || performance.now() - sliceStart > 12) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        sliceStart = performance.now();
+      }
     }
     if (disposed || token !== generation) {
       disposePending();

@@ -9,3 +9,7 @@ local-data/
 .openai/
 .vercel/
 scripts/__pycache__/
+
+# Blender autosave backups and the scratch probe scene
+*.blend1
+blender/scenes/probe.blend

@@ -1,0 +1,24 @@
+{
+  "sharedBuildingId": "11560-20869-509359",
+  "referenceModelId": "41920798",
+  "source": "VWorld LoD4 41920798 street edge and rear baseline, simplified rear notch. Entrance share and height interpreted from Roadview.",
+  "heightM": 5.12,
+  "footprint": [
+    [
+      126.9147770426,
+      37.5130980386
+    ],
+    [
+      126.91480297046,
+      37.51307655047
+    ],
+    [
+      126.91484805883,
+      37.51311167179
+    ],
+    [
+      126.9148218844,
+      37.5131335479
+    ]
+  ]
+}

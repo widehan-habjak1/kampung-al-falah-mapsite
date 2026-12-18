@@ -25,24 +25,23 @@ export function placeCategory(p) {
     return "civic";
   return "facility";
 }
+const RESIDENT_LABEL = {
+  id: "Warga Al-Falah",
+  ko: "알팔라 주민",
+  en: "Al-Falah resident",
+};
+// Resident markers never show family names: the map is public.
 export function placeDisplayName(place, lang) {
-  if (
-    place.visibility === "area" &&
-    ["home", "resident"].includes(place.type)
-  ) {
+  if (["home", "resident"].includes(place.type)) {
+    const base = RESIDENT_LABEL[lang] || RESIDENT_LABEL.id;
     const count = place.families?.length || 1;
-    if (count > 1) {
-      if (lang === "ko") return `이 지역의 ${count}가구`;
-      if (lang === "en") return `${count} households in this area`;
-    } else {
-      if (lang === "ko") return `KAF 주민 ${place.no}`;
-      if (lang === "en") return `KAF household ${place.no}`;
-    }
+    if (count <= 1) return base;
+    if (lang === "ko") return `${base} ${count}가구`;
+    if (lang === "en") return `${count} households · ${base}`;
+    return `${count} keluarga · ${base}`;
   }
-  if (place.localizedName) {
-    if (lang === "ko") return place.ko || place.name;
-    if (lang === "en") return place.en || place.name;
-  }
+  if (lang === "ko") return place.ko || place.name;
+  if (lang === "en") return place.en || place.name;
   return place.name;
 }
 const hoverCategories = {
