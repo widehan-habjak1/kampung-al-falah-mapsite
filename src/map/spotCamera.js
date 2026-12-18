@@ -25,7 +25,9 @@ export function createSpotCamera(
     focus(view) {
       cancel();
       const bearing = Number(map.getBearing?.() ?? view.bearing) || 0;
-      if (reduced()) return map.jumpTo({ ...view, bearing });
+      const clear = Number.isFinite(view.viewBearing) ? view.viewBearing : null;
+      const { viewBearing, ...camera } = view;
+      if (reduced()) return map.jumpTo({ ...camera, bearing: clear ?? bearing });
       const width = map.getCanvas?.().clientWidth;
       const point = map.project?.(view.center);
       const plan = planSpotOrbit({
@@ -33,12 +35,16 @@ export function createSpotCamera(
         screenX: width > 0 && point ? point.x / width : 0.5,
         random,
       });
+      // With a clear-view heading, the short orbit ends looking at the
+      // building's open side; the orbit direction still varies per click.
+      const orbitBearing = clear ?? plan.orbitBearing;
+      const flyBearing = clear == null ? plan.flyBearing : clear - plan.orbitDelta;
       arrival = () => {
         map.off("moveend", arrival);
         arrival = null;
         map.easeTo({
           center: view.center,
-          bearing: plan.orbitBearing,
+          bearing: orbitBearing,
           pitch: view.pitch,
           duration: 3200,
           easing: (t) => t * t * (3 - 2 * t),
@@ -46,8 +52,8 @@ export function createSpotCamera(
       };
       map.on("moveend", arrival);
       map.flyTo({
-        ...view,
-        bearing: plan.flyBearing,
+        ...camera,
+        bearing: flyBearing,
         duration: 1400,
         easing: (t) => t * t * (3 - 2 * t),
       });

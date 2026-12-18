@@ -6,7 +6,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test src/residents.test.js src/map/surveyModels.test.js src/map/roadRoutes.test.js src/map/spotSelection.test.js src/map/buildingStyle.test.js src/map/diorama.test.js src/map/spotMotion.test.js src/map/mosqueExterior.test.js src/map/facadePilot.test.js src/map/environment.test.js src/map/streetLights.test.js src/map/yeouidoPark.test.js src/map/locationAudit.test.js src/map/mapLoading.test.js src/map/spotCamera.test.js src/map/spotLight.test.js src/map/buildingRenderPolicy.test.js src/map/districtCoverage.test.js src/map/singilStreetscape.test.js src/map/neighborhoodBlocks.test.js"
+    "test": "node --test src/residents.test.js src/map/surveyModels.test.js src/map/roadRoutes.test.js src/map/spotSelection.test.js src/map/buildingStyle.test.js src/map/diorama.test.js src/map/spotMotion.test.js src/map/mosqueExterior.test.js src/map/facadePilot.test.js src/map/environment.test.js src/map/streetLights.test.js src/map/yeouidoPark.test.js src/map/locationAudit.test.js src/map/mapLoading.test.js src/map/spotCamera.test.js src/map/spotLight.test.js src/map/buildingRenderPolicy.test.js src/map/districtCoverage.test.js src/map/singilStreetscape.test.js src/map/neighborhoodBlocks.test.js src/map/viewBearing.test.js"
   },
   "dependencies": {
     "maplibre-gl": "^6.14.0",

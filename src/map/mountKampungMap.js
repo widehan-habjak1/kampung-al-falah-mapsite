@@ -32,6 +32,7 @@ import {
 import { createDiorama } from "./diorama.js";
 import { createMapLoading } from "./mapLoading.js";
 import { createSpotCamera } from "./spotCamera.js";
+import { buildingDiscs, clearViewBearing } from "./viewBearing.js";
 import { environmentAt } from "./environment.js";
 import { withYeouidoPark, YEOUIDO_SPOT } from "./yeouidoPark.js";
 import {
@@ -1174,6 +1175,9 @@ export function mountKampungMap(root) {
                 ),
           pitch: 55,
           bearing: map.getBearing(),
+          viewBearing: litFeature
+            ? clearBearingFor(litFeature, focusCenter, footprintSpan)
+            : undefined,
           duration: reducedMotion.matches ? 0 : 1400,
           easing: (t) => t * t * (3 - 2 * t),
         });
@@ -1181,6 +1185,35 @@ export function mountKampungMap(root) {
     kakaoBridge?.selectSpot(hasSpotSelection ? selected : null, {
       sparkle: play,
     });
+  }
+  let discIndex = null,
+    discVersion = -1,
+    lastViewBearing = null;
+  /** Heading from which the selected building is least hidden by neighbours. */
+  function clearBearingFor(feature, center, span) {
+    if (!validCoordinates(center) || !buildingViews.size) return undefined;
+    if (!discIndex || discVersion !== miniatureVersion) {
+      discIndex = buildingDiscs(
+        uniqueBuildingFeatures([...buildingViews.values()]),
+        CENTER,
+      );
+      discVersion = miniatureVersion;
+    }
+    const height = Number(
+      feature.properties.renderHeightM || feature.properties.heightM || 10,
+    );
+    lastViewBearing = clearViewBearing(
+      discIndex,
+      {
+        center,
+        targetId: feature.properties.id,
+        targetHeight: feature.properties.mosqueLod4 ? MOSQUE_HEIGHT : height,
+        radius: Math.max(6, span / 2),
+        pitch: 55,
+      },
+      { current: map.getBearing(), previous: lastViewBearing },
+    );
+    return lastViewBearing;
   }
   function showDetail(p, { sparkle = true } = {}) {
     if (!p || p.visibility === "tersembunyi") return;
