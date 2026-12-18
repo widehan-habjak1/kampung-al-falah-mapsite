@@ -2,6 +2,12 @@
 // "singil" covers 200 m around the mosque, "daesin" 110 m around Daesin Market.
 export const BLOCK_SETS = ["singil", "daesin"];
 export const MASONRY_LIFT = 1.55;
+export const BLOCK_MAX_HEIGHT_M = 17;
+export const BLOCK_MAX_SPAN_M = 28;
+/** Small masonry buildings only; larger ones fall back to the GIS miniature. */
+export function keepBlenderBlock(heightM, spanM) {
+  return heightM <= BLOCK_MAX_HEIGHT_M && spanM <= BLOCK_MAX_SPAN_M;
+}
 export async function loadSingilBlocks(name = "singil") {
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
   const { scene } = await new GLTFLoader().loadAsync(
@@ -22,6 +28,16 @@ export async function loadSingilBlocks(name = "singil") {
       ) ||
       buildings.has(laneId)
     ) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      continue;
+    }
+    // One brick texture suits houses and shops; on towers and long blocks it
+    // reads as blank brick walls. Those keep the windowed GIS facade instead.
+    mesh.geometry.computeBoundingBox();
+    const box = mesh.geometry.boundingBox;
+    const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+    if (!keepBlenderBlock(heightM, span)) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       continue;

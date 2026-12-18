@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import * as THREE from "three";
-import { mergeBlockSets } from "./singilBlocks.js";
+import { mergeBlockSets, keepBlenderBlock } from "./singilBlocks.js";
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const glbJson = (p) => {
@@ -75,4 +75,11 @@ test("mergeBlockSets tolerates a failed set and keeps the first mesh per ID", ()
   merged.setDaylight(0.3);
   assert.deepEqual(lit, [0.3, 0.3]);
   assert.equal(mergeBlockSets([undefined, undefined]), null);
+});
+
+test("Blender masonry is kept for houses and shops, not towers or long blocks", () => {
+  assert.equal(keepBlenderBlock(9, 12), true);
+  assert.equal(keepBlenderBlock(16, 25), true);
+  assert.equal(keepBlenderBlock(45, 20), false); // tower: windowed GIS facade
+  assert.equal(keepBlenderBlock(14, 60), false); // long school/annex block
 });
