@@ -178,6 +178,13 @@ export function mountKampungMap(root) {
     outsideResidentMarker;
   let destroyed = false;
   const requests = new AbortController();
+  // Pitch/bearing match the 3D mode's settle animation, so the start is still.
+  const SINGIL_VIEW = {
+    center: mosque.coords,
+    zoom: 15.8,
+    pitch: 48,
+    bearing: -35,
+  };
   // Start every startup download at once instead of one after another; the
   // map "load" handler awaits these responses in the order it needs them.
   const early = Object.fromEntries(
@@ -370,10 +377,8 @@ export function mountKampungMap(root) {
           : []),
       ],
     },
-    center: coverage.allView.center,
-    zoom: coverage.allView.zoom,
-    pitch: coverage.allView.pitch,
-    bearing: coverage.allView.bearing,
+    // Open on Singil-dong, centred on Masjid Al-Falah.
+    ...SINGIL_VIEW,
     maxBounds: coverage.navigationBounds,
     minZoom: 12,
     maxZoom: 20,
@@ -1596,7 +1601,7 @@ export function mountKampungMap(root) {
   const areaViews = {
     yeouido: coverage.yeouidoView,
     all: coverage.allView,
-    singil: { center: [126.914, 37.5055], zoom: 15.2, pitch: 55, bearing: -20 },
+    singil: SINGIL_VIEW,
     yeong: { center: [126.9065, 37.5138], zoom: 15.7, pitch: 55, bearing: 10 },
   };
   root.querySelectorAll("[data-area]").forEach(

@@ -62,10 +62,10 @@ export default function ExplorePanel({ stats }) {
 
       <div className="section-label">{c.exploreAreas}</div>
       <nav className="area-list">
-        {AREAS.map(([key, ko, roman], i) => {
+        {AREAS.map(([key, ko, roman]) => {
           const count = stats?.areas?.[key];
           return (
-            <button key={key} className={`kaf-area ${i === 0 ? "active" : ""}`} data-area={key}>
+            <button key={key} className={`kaf-area ${key === "singil" ? "active" : ""}`} data-area={key}>
               <span className="area-icon">
                 <Fig name="panel-map-white.svg" className="on-active" />
                 <Fig name="panel-map.svg" className="on-idle" />
