@@ -91,6 +91,7 @@ import {
   validCoordinates,
   groupHomes,
   residentStats,
+  residentKawasan,
 } from "../residents.js";
 export function mountKampungMap(root) {
   const PLACEHOLDER_VOLUME = "#e4e2d8";
@@ -1800,20 +1801,19 @@ export function mountKampungMap(root) {
     // Per-area family counts from the dong in each address (counts only, no records).
     const areas = { all: stats.families, singil: 0, yeong: 0, yeouido: 0 };
     for (const p of residents.filter((r) => r.visibility !== "tersembunyi")) {
-      const address = p.address || "";
-      if (p.kawasan) areas[p.kawasan]++;
-      else if (/신길/.test(address)) areas.singil++;
-      else if (/여의도/.test(address)) areas.yeouido++;
-      else if (/영등포(본)?동/.test(address)) areas.yeong++;
+      const key = residentKawasan(p);
+      if (key) areas[key]++;
     }
     root.dispatchEvent(
       new CustomEvent("kaf:stats", {
         detail: {
           areas,
           families: stats.families,
-          members: residents.some((p) => Number.isInteger(p.members))
-            ? stats.members
-            : null,
+          members:
+            publicMembers ??
+            (residents.some((p) => Number.isInteger(p.members))
+              ? stats.members
+              : null),
           located: stats.located,
           counts,
         },
@@ -2129,7 +2129,26 @@ export function mountKampungMap(root) {
       ) +
         '<p><a href="https://www.vworld.kr/" target="_blank" rel="noreferrer">VWorld · 국토교통부 · CC BY</a><br><a href="https://www.data.go.kr/data/15134735/openapi.do" target="_blank" rel="noreferrer">국토교통부 건축HUB · building register</a><br><a href="https://map.kakao.com/" target="_blank" rel="noreferrer">Kakao Map · visual comparison reference</a><br><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo · CC BY 4.0</a></p>',
     );
+  // Published build: anonymous area pins plus aggregate totals only
+  // (scripts/export-public-residents.mjs). Never names, addresses or members.
+  let publicMembers = null;
   async function initializeResidents() {
+    if (!import.meta.env.DEV) {
+      try {
+        const r = await fetch(
+          `${import.meta.env.BASE_URL}data/residents-public.json`,
+          { signal: requests.signal },
+        );
+        if (r.ok) {
+          const source = await r.json();
+          localResidentSeed = normalizeResidents(source);
+          publicMembers = Number.isInteger(source.summary?.members)
+            ? source.summary.members
+            : null;
+        }
+      } catch {}
+      return;
+    }
     if (import.meta.env.DEV) {
       try {
         const r = await fetch("/__local/kaf-residents", {
@@ -2271,9 +2290,10 @@ export function mountKampungMap(root) {
   }
   function updateResidentSummary() {
     const stats = residentStats(residents);
-    const population = residents.some((p) => Number.isInteger(p.members))
-      ? stats.members
-      : "—";
+    const population = publicMembers ??
+      (residents.some((p) => Number.isInteger(p.members))
+        ? stats.members
+        : "—");
     const summary = t(
       `${stats.families} keluarga · ${population} warga · ${stats.located} titik rujukan`,
       `${stats.families}가구 · ${population}명 · 참조좌표 ${stats.located}가구`,
@@ -2856,9 +2876,10 @@ export function mountKampungMap(root) {
       "Kampung Al-Falah residents",
     );
     const stats = residentStats(residents);
-    const population = residents.some((p) => Number.isInteger(p.members))
-      ? stats.members
-      : "—";
+    const population = publicMembers ??
+      (residents.some((p) => Number.isInteger(p.members))
+        ? stats.members
+        : "—");
     const summary = document.createElement("p");
     summary.className = "resident-stats";
     summary.textContent = t(

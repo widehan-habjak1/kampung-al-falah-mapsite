@@ -180,6 +180,8 @@ export function publicResidents(input) {
         block: null,
         buildingMeasurements: null,
         surveyId: null,
+        // Dong-level only (coarser than the area cell), for per-area counts.
+        kawasan: residentKawasan(p),
       },
     ];
   });
@@ -288,4 +290,14 @@ export function smoothPath(path, radiusM = 14, steps = 6) {
   }
   out.push(path[path.length - 1]);
   return out;
+}
+
+/** Dong key from an explicit kawasan or the address; null when unknown. */
+export function residentKawasan(p) {
+  if (p?.kawasan) return p.kawasan;
+  const address = p?.address || "";
+  if (/신길/.test(address)) return "singil";
+  if (/여의도/.test(address)) return "yeouido";
+  if (/영등포(본)?동/.test(address)) return "yeong";
+  return null;
 }
