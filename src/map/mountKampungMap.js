@@ -1762,7 +1762,8 @@ export function mountKampungMap(root) {
     const areas = { all: stats.families, singil: 0, yeong: 0, yeouido: 0 };
     for (const p of residents.filter((r) => r.visibility !== "tersembunyi")) {
       const address = p.address || "";
-      if (/신길/.test(address)) areas.singil++;
+      if (p.kawasan) areas[p.kawasan]++;
+      else if (/신길/.test(address)) areas.singil++;
       else if (/여의도/.test(address)) areas.yeouido++;
       else if (/영등포(본)?동/.test(address)) areas.yeong++;
     }
@@ -2533,6 +2534,10 @@ export function mountKampungMap(root) {
     const dong = /신길\s?(\d)동/.exec(address)?.[1];
     const area = dong
       ? t(`Singil ${dong}-dong`, `신길${dong}동`, `Singil ${dong}-dong`)
+      : p.kawasan === "singil" || /신길/.test(address)
+        ? t("Singil-dong", "신길동", "Singil-dong")
+      : p.kawasan === "yeong"
+        ? t("Yeongdeungpobon-dong", "영등포본동", "Yeongdeungpobon-dong")
       : /여의도/.test(address)
         ? t("Yeouido-dong", "여의동", "Yeouido-dong")
         : /영등포(본)?동/.test(address)

@@ -119,6 +119,10 @@ export function normalizeResidents(input) {
           ? r.buildingMeasurements
           : null,
       surveyId: text(r.surveyId),
+      // Optional area key for homes without a street address (singil, yeong, yeouido).
+      kawasan: ["singil", "yeong", "yeouido"].includes(r.kawasan)
+        ? r.kawasan
+        : null,
     };
   });
 }
