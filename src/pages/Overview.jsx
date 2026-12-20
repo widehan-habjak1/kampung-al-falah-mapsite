@@ -23,7 +23,7 @@ const Overview = forwardRef(function Overview({ stats, onNavigate }, slotRef) {
     ["stat-house.svg", "rumah", fmt(stats?.families), c.statFamilies],
     ["stat-users.svg", "rumah", fmt(stats?.members), c.statResidents],
     ["stat-pin.svg", "fasilitas", stats ? fmt(landmarks) : "—", c.statPoints],
-    ["stat-map.svg", "masjid", "3", c.statAreas],
+    ["stat-map.svg", "masjid", stats ? fmt(counts.facility ?? 0) : "—", c.statAreas],
   ];
   return (
     <div className="page overview-page">
