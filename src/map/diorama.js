@@ -567,7 +567,8 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
   function setNature(features) {
     clear(nature);
     const treePoints = [],
-      parkShapes = [];
+      parkShapes = [],
+      waterShapes = [];
     let parkDetail = null,
       yeouidoDetail = null;
     root.userData.yeouidoTreeCount = 0;
@@ -596,11 +597,17 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
             .map((r) => clipRing(r, bounds))
             .filter(Boolean),
         ];
+        if (f.properties?.kind === "water") {
+          // River surface (e.g. 샛강): no trees, drawn just above the park lawn.
+          waterShapes.push(new THREE.ShapeGeometry(shapeFor(clipped, project), 1));
+          continue;
+        }
         parkShapes.push(new THREE.ShapeGeometry(shapeFor(clipped, project), 1));
         const xs = rings[0].map((p) => p[0]),
           ys = rings[0].map((p) => p[1]);
-        const dx = 13 / (111320 * Math.cos(origin[1] * rad)),
-          dy = 13 / 111320;
+        const spacing = f.properties?.treeSpacing ?? 13;
+        const dx = spacing / (111320 * Math.cos(origin[1] * rad)),
+          dy = spacing / 111320;
         for (
           let x = Math.min(...xs) + dx / 2;
           x < Math.max(...xs) && parkTreeCount < 2000;
@@ -646,6 +653,12 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
     }
     const grass = merge(nature, parkShapes, "#739c32");
     if (grass) grass.castShadow = false;
+    for (const g of waterShapes) {
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, -0.2, 0);
+    }
+    const water = merge(nature, waterShapes, "#4f9fc4");
+    if (water) water.castShadow = false;
     if (!treePoints.length) return;
     const trunks = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.35, 0.5, 3.6, 6),

@@ -597,6 +597,33 @@ html:lang(ko) .application {
   box-shadow: 0 1px 2px #12241a33;
 }
 
+.application .coverage-chip {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: var(--shadow-floating);
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.application .coverage-swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1.5px dashed #2f7d4a;
+  background: #ece7da;
+}
+.application #kakao-map:not([hidden]) ~ .peta-overlays .coverage-chip {
+  display: none;
+}
 .application .stats-pill {
   position: absolute;
   top: 24px;
@@ -2007,6 +2034,9 @@ html:lang(ko) .application {
   .application .stats-pill {
     top: auto;
     bottom: 86px;
+  }
+  .application .coverage-chip {
+    top: 24px;
   }
   .application .kaf-weather {
     display: none;

@@ -25,7 +25,7 @@ export default function App() {
   const hostRef = useRef(null);
   const slotRef = useRef(null);
   const [page, setPage] = useState(pageFromHash);
-  const [lang, setLang] = useState("id");
+  const [lang, setLang] = useState("ko");
   const [stats, setStats] = useState(null);
   const [dialog, setDialog] = useState(null);
 

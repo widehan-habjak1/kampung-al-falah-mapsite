@@ -44,7 +44,7 @@ export function createMapLoading(doc = document) {
     app.setAttribute("aria-busy", "true");
     actions.hidden = true;
     hint.textContent = "잠시만요, 곧 마을에 도착해요.";
-    slow = setTimeout(failed, 30000);
+    slow = setTimeout(failed, 45000);
     return generation;
   }
   function reveal() {

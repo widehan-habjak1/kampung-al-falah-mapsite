@@ -37,6 +37,11 @@ export default function MapViewport({ stats, onSourcesMore, onPill }) {
           <span><b>{stats ? fmt(landmarks) : "—"}</b> {c.pill[2]}</span>
         </div>
 
+        <div className="coverage-chip" role="note">
+          <span className="coverage-swatch" aria-hidden="true"></span>
+          {c.coverageNote}
+        </div>
+
         <div className="kaf-weather" id="weather-badge" data-tone="night">
           <span className="weather-badge" id="weather-icon">
             <Fig name="weather-moon.svg" />

@@ -73,7 +73,7 @@ test("a slow/failed load offers recovery without pretending the map is ready", (
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { nodes, doc } = fixture();
   const loading = createMapLoading(doc);
-  t.mock.timers.tick(30000);
+  t.mock.timers.tick(45000);
   assert.equal(nodes.get("map-loading-actions").hidden, false);
   assert.equal(nodes.get("root").inert, true);
   nodes.get("map-loading-continue").events.get("click")();

@@ -35,6 +35,7 @@ import { createSpotCamera } from "./spotCamera.js";
 import { buildingDiscs, clearViewBearing } from "./viewBearing.js";
 import { environmentAt } from "./environment.js";
 import { withYeouidoPark, YEOUIDO_SPOT } from "./yeouidoPark.js";
+import { withSaetgang, SAETGANG_SPOT } from "./saetgang.js";
 import {
   BUILDING_COLORS,
   buildingAppearance,
@@ -93,6 +94,31 @@ import {
   residentStats,
   residentKawasan,
 } from "../residents.js";
+/** World-minus-district polygon: rectangle with the district's outer rings as holes. */
+function outsideDistrictMask(geometry) {
+  const polys =
+    geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+  const frame = [
+    [125.5, 36.5],
+    [128.5, 36.5],
+    [128.5, 38.6],
+    [125.5, 38.6],
+    [125.5, 36.5],
+  ];
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: {
+      type: "MultiPolygon",
+      coordinates: [
+        [frame, ...polys.map((rings) => rings[0])],
+        // Enclaves inside the district are outside it too.
+        ...polys.flatMap((rings) => rings.slice(1).map((r) => [r])),
+      ],
+    },
+  };
+}
+
 export function mountKampungMap(root) {
   const PLACEHOLDER_VOLUME = "#e4e2d8";
   const pageLoading = createMapLoading();
@@ -100,6 +126,14 @@ export function mountKampungMap(root) {
     loadingFramePending = false,
     cancelLoadingRender = () => {},
     requestedMapMode = null;
+  function miniatureComplete() {
+    return (
+      initialDataReady &&
+      miniatureReady &&
+      !miniatureBuilding &&
+      renderedMiniatureVersion === miniatureVersion
+    );
+  }
   function revealLoadedMap() {
     if (
       !pageLoading.active ||
@@ -112,8 +146,8 @@ export function mountKampungMap(root) {
     const ready =
       activeMapMode === "kakao"
         ? Boolean(kakaoBridge)
-        : // GIS volumes show at once; the detailed miniature swaps in when built.
-          initialDataReady;
+        : // Stay covered until the whole 3D miniature (with Blender models) is built.
+          miniatureComplete();
     if (!ready) return;
     loadingFramePending = true;
     const mode = activeMapMode,
@@ -123,15 +157,34 @@ export function mountKampungMap(root) {
         requestAnimationFrame(() => {
           if (destroyed || generation !== pageLoading.generation) return;
           loadingFramePending = false;
-          if (mode === activeMapMode) pageLoading.ready(generation);
+          if (
+            mode === activeMapMode &&
+            (mode === "kakao" || miniatureComplete())
+          )
+            pageLoading.ready(generation);
           else revealLoadedMap();
         }),
       );
     if (mode === "kakao")
       cancelLoadingRender = kakaoBridge.whenRendered(finish);
     else {
-      map.once("idle", finish);
-      cancelLoadingRender = () => map.off("idle", finish);
+      // Reveal once the map is idle (3D drawn, tiles in), or after 3 s at most:
+      // animated layers can keep the map from ever reporting idle.
+      let done = false;
+      const once = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        map.off("idle", once);
+        finish();
+      };
+      const timer = setTimeout(once, 3000);
+      map.once("idle", once);
+      cancelLoadingRender = () => {
+        done = true;
+        clearTimeout(timer);
+        map.off("idle", once);
+      };
       map.triggerRepaint();
     }
   }
@@ -143,7 +196,9 @@ export function mountKampungMap(root) {
   let homeFootprints = [];
   let hasSpotSelection = false,
     transientSpot = null;
-  let roadRouter = null;
+  let roadRouter = null,
+    routerUpgraded = false,
+    startRouting = () => {};
   let residentBuildingIds = new Set(),
     officialHovered = null;
   let officialOutlineFeatures = [];
@@ -193,7 +248,6 @@ export function mountKampungMap(root) {
     [
       ["context", "korean-context.json"],
       ["roads", "korean-roads.geojson"],
-      ["routing", "korean-routing-roads.geojson"],
       ["surveys", "building-surveys.geojson"],
       ["assumptions", "building-assumptions.geojson"],
       ["outlines", "building-outlines.geojson"],
@@ -213,7 +267,8 @@ export function mountKampungMap(root) {
     reduced: () => reducedMotion.matches,
   });
   const spotJourney = createSpotJourney();
-  let lang = "id",
+  // Korean by default: the map is exhibited at a Korean department showcase.
+  let lang = "ko",
     selected = mosque,
     weather = null;
   let solarDaily = null,
@@ -390,6 +445,8 @@ export function mountKampungMap(root) {
     cancelPendingTileRequestsWhileZooming: false,
     maxTileCacheZoomLevels: 3,
   });
+  // Dev-only handle for headless visual checks.
+  if (import.meta.env?.DEV) window.__kafMap = map;
   map.scrollZoom.setWheelZoomRate(1 / 700);
   const spotCamera = createSpotCamera(map, () => reducedMotion.matches);
   let spotSelectionVersion = 0;
@@ -868,44 +925,48 @@ export function mountKampungMap(root) {
   }
   map.on("load", async () => {
     map.addLayer(mosqueLayer);
-    // Start the 3D models first; they download while GIS data is parsed. Keep a single exterior through resident updates.
-    const exterior = loadMosque(CENTER).then((model) => {
-      if (destroyed) return disposeBuilding(model);
-      blenderMosque = model;
-      model.userData.setDaylight(lightingState.daylight);
-      mosqueSurveyGroup.add(model);
-    }).catch((error) => console.warn("Using GIS mosque fallback", error));
-    const lane = loadLane(CENTER).catch(error => {
-      if (!destroyed) console.warn("Using original GIS street", error);
+    // 3D is built only inside Yeongdeungpo-gu: fade everything outside it
+    // under a paper-coloured veil so the flat basemap reads as "out of scope".
+    map.addSource("outside-district", {
+      type: "geojson",
+      data: outsideDistrictMask(DISTRICT_BOUNDARY.features[0].geometry),
     });
-    // Each block set falls back to GIS on its own.
-    const blocks = Promise.all(BLOCK_SETS.map(name =>
-      loadSingilBlocks(name).catch(error => {
-        if (!destroyed) console.warn(`Using original GIS blocks (${name})`, error);
-      }),
-    )).then(mergeBlockSets);
-    const paving = loadPaving().catch(error => {
-      if (!destroyed) console.warn("Using original GIS roads", error);
-    });
-    const furniture = loadStreetscape().catch(error => {
-      if (!destroyed) console.warn("Street furniture unavailable", error);
-    });
-    const facades = loadFacadeObservations(requests.signal).catch(error => {
-      if (!destroyed) console.warn("Using typology facade colours", error);
-    });
+    map.addLayer(
+      {
+        id: "outside-district",
+        type: "fill",
+        source: "outside-district",
+        paint: { "fill-color": "#ece7da", "fill-opacity": 0.86 },
+      },
+      "mosque-three",
+    );
     map.addSource("district-boundary", {
       type: "geojson",
       data: DISTRICT_BOUNDARY,
     });
     map.addLayer(
       {
+        id: "district-glow",
+        type: "line",
+        source: "district-boundary",
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 14,
+          "line-blur": 10,
+          "line-opacity": 0.9,
+        },
+      },
+      "mosque-three",
+    );
+    map.addLayer(
+      {
         id: "district-boundary",
         type: "line",
         source: "district-boundary",
         paint: {
-          "line-color": "#327ea2",
-          "line-width": 2,
-          "line-opacity": 0.7,
+          "line-color": "#2f7d4a",
+          "line-width": 2.2,
+          "line-opacity": 0.85,
           "line-dasharray": [3, 2],
         },
       },
@@ -923,20 +984,32 @@ export function mountKampungMap(root) {
       try {
         const streets = await early.roads;
         if (streets.ok) displayRoads = (await streets.json()).features;
-        const network = await early.routing;
-        routeRoads = network.ok
-          ? (await network.json()).features
-          : displayRoads;
+        // The full routing network (outside the district too) is not needed
+        // for the first view: route on display roads now, refine when it lands.
+        routeRoads = displayRoads;
+        // Started once the building data is in, so it does not compete for bandwidth.
+        startRouting = () => fetch(
+          `${import.meta.env.BASE_URL}data/korean-routing-roads.geojson`,
+          { signal: requests.signal },
+        )
+          .then((network) => (network.ok ? network.json() : null))
+          .then((network) => {
+            if (!network || destroyed) return;
+            roadRouter = createRoadRouter(network.features, CENTER);
+            routerUpgraded = true;
+            if (residentHomes.length) updateRouteLines();
+          })
+          .catch(() => {});
       } catch (error) {
         if (destroyed) return;
         console.warn("Detailed street network unavailable", error);
       }
       if (destroyed) return;
-      roadRouter = createRoadRouter(routeRoads, CENTER);
+      if (!routerUpgraded) roadRouter = createRoadRouter(routeRoads, CENTER);
       miniatureRoads = displayRoads;
       diorama?.setRoads(miniatureRoads);
       if (data.parks.length) {
-        data.parks = withYeouidoPark(data.parks);
+        data.parks = withSaetgang(withYeouidoPark(data.parks));
         miniatureParks = data.parks;
         diorama?.setNature(miniatureParks);
         map.addSource("parks", {
@@ -969,6 +1042,8 @@ export function mountKampungMap(root) {
       facilities = facilities.filter((p) => p.ko !== YEOUIDO_SPOT.ko);
       facilities.push(YEOUIDO_SPOT);
       marker(YEOUIDO_SPOT);
+      facilities.push(SAETGANG_SPOT);
+      marker(SAETGANG_SPOT);
       facilities = facilities.filter(
         (p) => p.id !== ASSEMBLY_SPOT.id && p.ko !== ASSEMBLY_SPOT.ko,
       );
@@ -1023,9 +1098,53 @@ export function mountKampungMap(root) {
       if (!destroyed) console.warn("Assumed models unavailable", error);
     }
     if (destroyed) return;
-    const [,, street, district, roadSurface, streetscape] = await Promise.all([
-      loadOfficialOutlines(), exterior, lane, blocks, paving, furniture, facades,
-    ]);
+    await loadOfficialOutlines();
+    if (destroyed) return;
+    // Seconds the building data took: a rough measure of the connection.
+    startRouting();
+    // Decorative 3D models download after the building data, so they do not
+    // compete with it on slow connections. Keep a single exterior through resident updates.
+    const exterior = loadMosque(CENTER).then((model) => {
+      if (destroyed) return disposeBuilding(model);
+      blenderMosque = model;
+      model.userData.setDaylight(lightingState.daylight);
+      mosqueSurveyGroup.add(model);
+    }).catch((error) => console.warn("Using GIS mosque fallback", error));
+    const lane = loadLane(CENTER).catch(error => {
+      if (!destroyed) console.warn("Using original GIS street", error);
+    });
+    // Each block set falls back to GIS on its own.
+    const blocks = Promise.all(BLOCK_SETS.map(name =>
+      loadSingilBlocks(name).catch(error => {
+        if (!destroyed) console.warn(`Using original GIS blocks (${name})`, error);
+      }),
+    )).then(mergeBlockSets);
+    const paving = loadPaving().catch(error => {
+      if (!destroyed) console.warn("Using original GIS roads", error);
+    });
+    const furniture = loadStreetscape().catch(error => {
+      if (!destroyed) console.warn("Street furniture unavailable", error);
+    });
+    const facades = loadFacadeObservations(requests.signal).catch(error => {
+      if (!destroyed) console.warn("Using typology facade colours", error);
+    });
+    const models = Promise.all([exterior, lane, blocks, paving, furniture, facades]);
+    // The loading cover stays until every model is in, so the miniature is
+    // built exactly once with all of them.
+    const loadedModels = await models;
+    if (destroyed) return;
+    applyBlenderModels(loadedModels);
+    updateSurveyModels();
+    if (destroyed) return;
+    await initializeResidents();
+    if (!destroyed) {
+      loadResidents();
+      initialDataReady = true;
+      if (activeMapMode === "three") updateMiniature();
+      revealLoadedMap();
+    }
+  });
+  function applyBlenderModels([, street, district, roadSurface, streetscape]) {
     // Decorative layers only make sense on top of the Blender street.
     for (const layer of [roadSurface, streetscape]) {
       if (!layer) continue;
@@ -1047,17 +1166,8 @@ export function mountKampungMap(root) {
         mosqueLayer.scene.add(street);
       }
     }
-    if (destroyed) return;
-    updateSurveyModels();
-    if (destroyed) return;
-    await initializeResidents();
-    if (!destroyed) {
-      loadResidents();
-      initialDataReady = true;
-      if (activeMapMode === "three") updateMiniature();
-      revealLoadedMap();
-    }
-  });
+    map.triggerRepaint();
+  }
   function ensureSpotMarker(place) {
     if (transientSpot && !sameSpot(transientSpot.place, place)) {
       transientSpot.marker.remove();
@@ -2315,19 +2425,8 @@ export function mountKampungMap(root) {
     );
     emitStats();
   }
-  function loadResidents() {
-    kakaoBridge?.removeHomes();
-    for (const [id, p] of placeRegistry)
-      if (["home", "resident"].includes(p.type)) placeRegistry.delete(id);
-    markers
-      .filter((m) => m.type === "resident")
-      .forEach((m) => m.marker.remove());
-    markers = markers.filter((m) => m.type !== "resident");
-    residents = readResidents();
-    residentHomes = groupHomes(residents).filter(
-      (h) => !h.issue || h.coordinateSource === "manual",
-    );
-    residentHomes.forEach(marker);
+  /** Green resident routes on the map, the 3D diorama and Kakao. */
+  function updateRouteLines() {
     const lines = featureCollection(
       residentHomes.flatMap((home) => {
         const coordinates = smoothPath(residentRoute(home, roadRouter));
@@ -2384,6 +2483,21 @@ export function mountKampungMap(root) {
     miniatureRoutes = lines.features.map((f) => f.geometry.coordinates);
     diorama?.setRoutes(miniatureRoutes);
     kakaoBridge?.setRoutes(miniatureRoutes);
+  }
+  function loadResidents() {
+    kakaoBridge?.removeHomes();
+    for (const [id, p] of placeRegistry)
+      if (["home", "resident"].includes(p.type)) placeRegistry.delete(id);
+    markers
+      .filter((m) => m.type === "resident")
+      .forEach((m) => m.marker.remove());
+    markers = markers.filter((m) => m.type !== "resident");
+    residents = readResidents();
+    residentHomes = groupHomes(residents).filter(
+      (h) => !h.issue || h.coordinateSource === "manual",
+    );
+    residentHomes.forEach(marker);
+    updateRouteLines();
     renderHomeHighlights();
     updateSurveyModels();
     updateResidentSummary();
@@ -3751,6 +3865,8 @@ export function mountKampungMap(root) {
   }
   updateSurveyUI();
   setMapMode("three");
+  // Static copy ships in Indonesian; apply the Korean default once at mount.
+  updateLanguage();
   return () => {
     destroyed = true;
     cancelLoadingRender();
