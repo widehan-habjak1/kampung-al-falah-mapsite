@@ -42,6 +42,8 @@ import {
   matchSpotBuilding,
   matchSchoolBuilding,
   containsBuilding,
+  buildingCategory,
+  estimatedDisplayHeight,
 } from "./buildingStyle.js";
 import { sameSpot, sparkleSpot } from "./spotSelection.js";
 import { createMosqueFloor, MOSQUE_PLAN } from "./mosqueModel.js";
@@ -449,7 +451,10 @@ export function mountKampungMap(root) {
     maxTileCacheZoomLevels: 3,
   });
   // Dev-only handle for headless visual checks.
-  if (import.meta.env?.DEV) window.__kafMap = map;
+  if (import.meta.env?.DEV) {
+    window.__kafMap = map;
+    window.__kafViews = buildingViews;
+  }
   map.scrollZoom.setWheelZoomRate(1 / 700);
   const spotCamera = createSpotCamera(map, () => reducedMotion.matches);
   let spotSelectionVersion = 0;
@@ -1612,9 +1617,11 @@ export function mountKampungMap(root) {
         $("#detail-note").textContent +=
           " · " +
           t(
-            `Perbandingan citra per gedung · VWorld ${photoMatch.reviewedAt}. ${photoMatch.summaryId}`,
-            `건물별 VWorld 영상 비교 ${photoMatch.reviewedAt}. 보이는 면의 색상만 해석했으며 숨은 면과 창문 세부는 미검증입니다.`,
-            `Building-specific VWorld image review ${photoMatch.reviewedAt}. ${photoMatch.limitations}`,
+            `Perbandingan citra per gedung · ${photoMatch.source.split(" ")[0]} ${photoMatch.reviewedAt}. ${photoMatch.summaryId}`,
+            photoMatch.summaryKo
+              ? `건물별 공개 사진 비교 ${photoMatch.reviewedAt}. ${photoMatch.summaryKo} 숨은 면과 세부는 미검증입니다.`
+              : `건물별 VWorld 영상 비교 ${photoMatch.reviewedAt}. 보이는 면의 색상만 해석했으며 숨은 면과 창문 세부는 미검증입니다.`,
+            `Building-specific image review ${photoMatch.reviewedAt}. ${photoMatch.limitations}`,
           );
       else if (activeMapMode === "three" && nativeMatch)
         $("#detail-note").textContent +=
@@ -3767,6 +3774,17 @@ export function mountKampungMap(root) {
         appearance.renderHeightM = id === SINGIL_ID ? SINGIL_HEIGHT : TIMES_SQUARE_HEIGHT;
         appearance.heightKind = "vworld-3d-model";
         appearance.heightEstimated = false;
+      }
+      // No registry height: use the floor count read from a reviewed photo.
+      const observedFloors = facadePhotoMatch(id)?.floorsObserved;
+      if (appearance.heightEstimated && observedFloors > 0) {
+        const estimate = estimatedDisplayHeight(
+          { floors: observedFloors },
+          categories.get(id) || buildingCategory(feature.properties),
+        );
+        Object.assign(appearance, estimate, {
+          heightEstimateBasis: `${estimate.heightEstimateBasis} · photo floor count`,
+        });
       }
       if (isKbriBuilding(id)) {
         appearance.renderHeightM = KBRI_MODEL_HEIGHT_M;

@@ -43,5 +43,32 @@
       "accent": "#d4cbb5"
     },
     "summaryId": "Atap abu-krem dan elemen merah ditinjau. Fasad berbayang: jumlah serta detail jendela belum terverifikasi."
+  },
+  "vworld-api-18342294": {
+    "name": "대방역",
+    "reviewedAt": "2026-12-20",
+    "method": "Visual comparison with a public street photograph of the station building",
+    "reference": "https://commons.wikimedia.org/wiki/File:Daebang_Station.JPG",
+    "source": "Wikimedia Commons photograph (CC BY-SA 4.0); Sinlim Line exit 7: File:20220220_대방역_7번출구.jpg (CC BY-SA 3.0)",
+    "confidence": "visible-elevations-only",
+    "observations": [
+      "Light grey square tile cladding",
+      "Blue horizontal bands at parapet and floor line",
+      "Dark-framed ribbon windows on the upper floor",
+      "Ground-floor shopfronts with blue awnings",
+      "Rooftop station name sign"
+    ],
+    "floorsObserved": 2,
+    "limitations": "The photo shows the street-side station house; the GIS outline also spans the concourse over the tracks, which is assumed to share the cladding. Other elevations, the rooftop sign and platforms are not reconstructed. Floor count is read from the photo; height is an estimate.",
+    "style": {
+      "wall": "#dcdfdd",
+      "roof": "#9ba4a6",
+      "glass": "#4f7179",
+      "accent": "#2f7fc4",
+      "pattern": "daebang-station",
+      "bay": 3.6
+    },
+    "summaryId": "Keramik abu-abu muda, pita biru, jendela memanjang, toko di lantai dasar (foto Wikimedia Commons).",
+    "summaryKo": "밝은 회색 타일, 파란 띠, 가로로 긴 창, 1층 상가 (위키미디어 공용 사진 참고)."
   }
 }

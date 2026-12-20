@@ -120,6 +120,22 @@ export function createFacadeTexture(profile, ground = false) {
     for (let x = 0; x < W; x += 128) rect(x, 0, 1, H, "#d8d5c9");
     pane(105, 92, 46, 154, 1, 2);
     rect(0, 353, W, 10, "#dbd9cd");
+  } else if (profile.pattern === "daebang-station") {
+    // Grey tile cladding with blue bands (public street photo, 대방역).
+    rect(0, 0, W, H, profile.wall);
+    for (let y = 0; y < H; y += 32) rect(0, y, W, 1.5, "#c3c7c6");
+    for (let x = 0; x < W; x += 32) rect(x, 0, 1.5, H, "#c8cccb");
+    rect(0, 0, W, 16, profile.accent);
+    if (ground) {
+      rect(0, 70, W, 34, profile.accent);
+      pane(14, 118, 228, 230, 4, 1);
+    } else {
+      rect(0, 330, W, 14, profile.accent);
+      for (const x of [12, 132]) {
+        rect(x - 3, 90, 118, 166, "#2f4f4d");
+        pane(x, 93, 112, 160, 3, 2);
+      }
+    }
   } else if (profile.pattern === "samhwan-end") {
     rect(0, 0, W, H, profile.wall);
     rect(0, 0, 13, H, "#c4cac7");
