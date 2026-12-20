@@ -24,6 +24,7 @@ import { createSpotLight } from "./spotLight.js";
 import { createFacadeMaterial } from "./facadeMaterial.js";
 import { inFacadePilot, facadeProfile } from "./facadeStyle.js";
 import { containsBuilding } from "./buildingStyle.js";
+import { buildGroundDetails } from "./groundDetails.js";
 import {
   createStreetLights,
   layoutStreetLights,
@@ -503,6 +504,8 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
     root.userData.buildingCount = count;
     blocked = streetLightBlocker(features, project);
     rebuildLights();
+    builtFeatures = features;
+    updateGroundDetails();
     return true;
   }
   function setRoads(features) {
@@ -548,7 +551,24 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
   }
   /** Cadastral parcels (지목) as ground finishes, so the flat basemap and its
    * printed labels are covered by the miniature. Finishes are illustrative. */
+  let groundFeatures = [],
+    builtFeatures = [],
+    groundDetails = null;
+  function updateGroundDetails() {
+    if (groundDetails) {
+      clear(groundDetails);
+      root.remove(groundDetails);
+      groundDetails = null;
+    }
+    if (!groundFeatures.length || !builtFeatures.length) return;
+    groundDetails = buildGroundDetails(groundFeatures, builtFeatures, project);
+    root.add(groundDetails);
+    root.userData.groundTracks = groundDetails.userData.tracks;
+    root.userData.parkingStalls = groundDetails.userData.stalls;
+  }
   function setGround(features) {
+    groundFeatures = features;
+    updateGroundDetails();
     clear(ground);
     const shapes = new Map(),
       seams = [],
