@@ -139,7 +139,47 @@ export function areaCoordinates(coords) {
 /** Whitelist BEFORE HTTP serialization, and after imports or manual overrides.
  * Defaults never imply consent. Unknown fields are never copied to the client.
  */
+/** Spread the anonymous pins of one area cell in rings around its centre, so
+ * each household gets its own pin. Offsets depend only on the order within
+ * the cell, never on real positions, and stay inside the cell. */
+export function spreadAreaPins(rows) {
+  const cells = new Map();
+  for (const row of rows) {
+    if (row.visibility !== "area" || !row.coords) continue;
+    const key = row.coords.join(",");
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(row);
+  }
+  for (const [key, list] of cells) {
+    if (list.length < 2) continue;
+    const [lng, lat] = key.split(",").map(Number);
+    let ring = 0,
+      placed = 0;
+    while (placed < list.length) {
+      ring++;
+      const slots = Math.min(6 * ring, list.length - placed);
+      const radius = 75 * ring;
+      for (let i = 0; i < slots; i++, placed++) {
+        const angle = (2 * Math.PI * i) / slots + ring * 0.5;
+        const coords = [
+          Number((lng + (radius * Math.cos(angle)) / (111320 * Math.cos((lat * Math.PI) / 180))).toFixed(6)),
+          Number((lat + (radius * Math.sin(angle)) / 111320).toFixed(6)),
+        ];
+        Object.assign(list[placed], {
+          coords,
+          lng: coords[0],
+          lat: coords[1],
+          buildingId: `area-cell:${key}:${placed}`,
+        });
+      }
+    }
+  }
+  return rows;
+}
 export function publicResidents(input) {
+  return spreadAreaPins(publicAreaRows(input));
+}
+function publicAreaRows(input) {
   const seen = new Set();
   return normalizeResidents(input).flatMap((p) => {
     if (p.visibility === "tersembunyi" || seen.has(p.id)) return [];

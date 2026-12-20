@@ -202,7 +202,7 @@ test("area stays private even with consent, invalid consent cannot unlock precis
   }
 });
 
-test("nearby private households share one numbered area marker", () => {
+test("private households in one area cell get their own spread-out anonymous pins", () => {
   const rows = publicResidents([
     sample(1, { coords: [126.911, 37.511] }),
     sample(2, { coords: [126.912, 37.512] }),
@@ -213,13 +213,13 @@ test("nearby private households share one numbered area marker", () => {
     }),
   ]);
   const homes = groupHomes(rows);
-  assert.equal(homes.length, 2);
-  assert.equal(homes[0].name, "2 keluarga di area ini");
-  assert.deepEqual(homes[0].families.map((p) => p.name), [
-    "Warga KAF 1",
-    "Warga KAF 2",
-  ]);
-  assert.equal(homes[1].name, "Sample 3");
+  assert.equal(homes.length, 3);
+  assert.deepEqual(homes.map((h) => h.name), ["Warga KAF 1", "Warga KAF 2", "Sample 3"]);
+  // Spread pins stay inside the original ~440 x 550 m cell, apart from each other.
+  const [a, b] = rows;
+  assert.notDeepEqual(a.coords, b.coords);
+  for (const p of [a, b])
+    assert.deepEqual(areaCoordinates(p.coords), [126.9125, 37.5125]);
   assert.deepEqual(publicResidents(rows), rows);
 });
 
