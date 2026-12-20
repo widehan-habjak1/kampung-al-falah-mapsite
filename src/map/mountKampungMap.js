@@ -36,7 +36,7 @@ import { buildingDiscs, clearViewBearing } from "./viewBearing.js";
 import { environmentAt } from "./environment.js";
 import { withYeouidoPark, YEOUIDO_SPOT } from "./yeouidoPark.js";
 import { withSaetgang, SAETGANG_SPOT } from "./saetgang.js";
-import janghoonCampus from "./janghoonCampus.json" with { type: "json" };
+import schoolGrounds from "./schoolGrounds.json" with { type: "json" };
 import {
   BUILDING_COLORS,
   buildingAppearance,
@@ -1022,7 +1022,10 @@ export function mountKampungMap(root) {
         // Singil-dong parcels fill the flat ground between buildings.
         const parcels = await early.parcels;
         if (parcels.ok)
-          miniatureParcels = [...(await parcels.json()).features, janghoonCampus];
+          miniatureParcels = [
+            ...(await parcels.json()).features,
+            ...schoolGrounds.features,
+          ];
       } catch (error) {
         if (!destroyed) console.warn("Parcel ground unavailable", error);
       }

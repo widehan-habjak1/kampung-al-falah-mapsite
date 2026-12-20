@@ -97,5 +97,27 @@
     },
     "summaryId": "Dinding plester merah muda, pita lantai abu-abu (foto pengguna).",
     "summaryKo": "분홍색 외벽과 회색 층 띠 (사용자 사진 참고)."
+  },
+  "11560-22468-390062": {
+    "name": "영등포여자고등학교 (본관)",
+    "reviewedAt": "2026-12-20",
+    "method": "Visual comparison with a public street photograph (round brick tower) and a user-supplied aerial view (light oval roof)",
+    "reference": "https://commons.wikimedia.org/wiki/File:영등포여자고등학교.jpg; user aerial view 2026-12-20",
+    "source": "Wikimedia Commons photograph (CC0); user-supplied aerial view",
+    "confidence": "visible-elevations-only",
+    "observations": [
+      "Red-brick round tower with regular windows",
+      "Light grey oval roof and darker curved wing roof seen from above"
+    ],
+    "limitations": "The photo shows the round entrance tower only; the curved wing's walls are assumed to match. Arched top windows, lettering and the glass building are not reconstructed. Heights follow the official floor count.",
+    "style": {
+      "wall": "#b8664b",
+      "roof": "#aeb2b5",
+      "glass": "#5d7a86",
+      "accent": "#e9e2d3",
+      "bay": 3.2
+    },
+    "summaryId": "Bata merah, atap oval abu-abu muda (foto Wikimedia Commons & foto udara pengguna).",
+    "summaryKo": "붉은 벽돌 외벽과 밝은 회색 타원 지붕 (위키미디어 사진·사용자 항공사진 참고)."
   }
 }
