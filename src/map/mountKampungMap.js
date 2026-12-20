@@ -211,6 +211,7 @@ export function mountKampungMap(root) {
   let miniatureBuilding = false,
     miniatureReady = false;
   let miniatureParks = [],
+    miniatureParcels = [],
     miniatureRoads = [],
     miniatureRoutes = [];
   const buildingColor = (id) =>
@@ -252,6 +253,7 @@ export function mountKampungMap(root) {
       ["surveys", "building-surveys.geojson"],
       ["assumptions", "building-assumptions.geojson"],
       ["outlines", "building-outlines.geojson"],
+      ["parcels", "singil-parcels.geojson"],
     ].map(([key, file]) => {
       const response = fetch(`${import.meta.env.BASE_URL}data/${file}`, {
         signal: requests.signal,
@@ -660,6 +662,7 @@ export function mountKampungMap(root) {
       }
       diorama.setNature(miniatureParks);
       diorama.setRoads(miniatureRoads);
+      diorama.setGround(miniatureParcels);
       diorama.setRoutes(miniatureRoutes);
       mosqueMesh = createMosque();
       mosqueMesh.rotation.y = 0.4;
@@ -1009,6 +1012,15 @@ export function mountKampungMap(root) {
       if (!routerUpgraded) roadRouter = createRoadRouter(routeRoads, CENTER);
       miniatureRoads = displayRoads;
       diorama?.setRoads(miniatureRoads);
+      try {
+        // Singil-dong parcels fill the flat ground between buildings.
+        const parcels = await early.parcels;
+        if (parcels.ok) miniatureParcels = (await parcels.json()).features;
+      } catch (error) {
+        if (!destroyed) console.warn("Parcel ground unavailable", error);
+      }
+      if (destroyed) return;
+      diorama?.setGround(miniatureParcels);
       if (data.parks.length) {
         data.parks = withSaetgang(withYeouidoPark(data.parks));
         miniatureParks = data.parks;

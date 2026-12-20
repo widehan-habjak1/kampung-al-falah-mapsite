@@ -85,6 +85,26 @@ function mesh(group, geometry, color) {
   group.add(item);
   return item;
 }
+// Illustrative ground finish per cadastral land category (지목).
+const GROUND_FINISH = {
+  대: { color: "#ebe4d2" }, // building lots: yards and alleys
+  학: { color: "#dcc59a", line: true }, // school grounds: sand field
+  차: { color: "#a6a8a6" }, // parking
+  주: { color: "#c9c6bd" }, // fuel stations
+  공: { color: "#a9c77a" }, // parks
+  체: { color: "#c9b48b", line: true }, // sports
+  종: { color: "#e6dcc6" }, // religious sites
+  철: { color: "#bdb4a4" }, // railway
+  구: { color: "#a8c6cc" }, // ditches
+  천: { color: "#8fbcd0" }, // streams
+  수: { color: "#8fbcd0" }, // water
+  전: { color: "#c6d39c" }, // fields
+  답: { color: "#c6d39c" },
+  임: { color: "#9fbd7f" }, // woodland
+  유: { color: "#b7cf8c" }, // amusement / leisure
+  묘: { color: "#b9c79a" },
+  default: { color: "#e2dac6" },
+};
 function merge(group, list, color) {
   if (!list.length) return;
   const geometry = mergeGeometries(list, false);
@@ -172,8 +192,10 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
   const buildings = new THREE.Group(),
     nature = new THREE.Group(),
     roads = new THREE.Group(),
-    routes = new THREE.Group();
-  root.add(roads, buildings, nature, routes);
+    routes = new THREE.Group(),
+    ground = new THREE.Group();
+  ground.name = "parcel-ground";
+  root.add(ground, roads, buildings, nature, routes);
   if (stationEastRailwayInBounds(bounds))
     root.add(createStationEastRailway(project));
   const assemblyForecourt = assemblyForecourtInBounds(bounds)
@@ -524,6 +546,55 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
     rebuildLights();
     setEnvironment(environment);
   }
+  /** Cadastral parcels (지목) as ground finishes, so the flat basemap and its
+   * printed labels are covered by the miniature. Finishes are illustrative. */
+  function setGround(features) {
+    clear(ground);
+    const shapes = new Map(),
+      seams = [],
+      lines = [];
+    for (const f of features) {
+      const finish = GROUND_FINISH[f.properties?.jimok] || GROUND_FINISH.default;
+      for (const rings of polygons(f)) {
+        const outer = clipRing(rings[0], bounds);
+        if (!outer || outer.length < 4) continue;
+        if (!shapes.has(finish.color)) shapes.set(finish.color, []);
+        try {
+          shapes
+            .get(finish.color)
+            .push(new THREE.ShapeGeometry(shapeFor([outer], project), 1));
+        } catch {
+          continue;
+        }
+        const target = finish.line ? lines : seams;
+        for (let i = 0; i < outer.length - 1; i++) {
+          const a = project(outer[i]),
+            b = project(outer[i + 1]);
+          target.push(a.x, -0.36, -a.y, b.x, -0.36, -b.y);
+        }
+      }
+    }
+    for (const [color, list] of shapes) {
+      for (const g of list) g.rotateX(-Math.PI / 2).translate(0, -0.4, 0);
+      const item = merge(ground, list, color);
+      if (item) item.castShadow = false;
+    }
+    for (const [points, color, opacity] of [
+      [seams, "#b9ae95", 0.55],
+      [lines, "#ffffff", 0.9],
+    ]) {
+      if (!points.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+      ground.add(
+        new THREE.LineSegments(
+          g,
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity }),
+        ),
+      );
+    }
+    root.userData.groundParcels = features.length;
+  }
   function setRoutes(paths) {
     clear(routes);
     if (!paths.length) return;
@@ -709,6 +780,7 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
     rebuild,
     setRoads,
     setNature,
+    setGround,
     setRoutes,
     setEnvironment,
     selectSpot: spotLight.select,
