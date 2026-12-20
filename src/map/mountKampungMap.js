@@ -41,6 +41,7 @@ import {
   buildingAppearance,
   matchSpotBuilding,
   matchSchoolBuilding,
+  containsBuilding,
 } from "./buildingStyle.js";
 import { sameSpot, sparkleSpot } from "./spotSelection.js";
 import { createMosqueFloor, MOSQUE_PLAN } from "./mosqueModel.js";
@@ -1203,7 +1204,7 @@ export function mountKampungMap(root) {
       activeMapMode === "three" &&
       !(
         ["home", "resident"].includes(selected.type) &&
-        !canShowExactResident(selected)
+        !showsHomeBuilding(selected)
       )
     ) {
       const id =
@@ -2287,6 +2288,70 @@ export function mountKampungMap(root) {
       import.meta.env.DEV && localResidentDetails && !importedResidentSession
     );
   }
+  /** Exact homes (with consent) and anonymous pins snapped to an example house. */
+  function showsHomeBuilding(place) {
+    return canShowExactResident(place) || Boolean(place?.exampleBuilding);
+  }
+  /** Anonymous area pins: move each onto a nearby small house and highlight it.
+   * The house is an illustrative stand-in, not the family's real home. */
+  function snapAreaHomes(homes) {
+    const taken = new Set(
+      homes.filter(canShowExactResident).map((h) => h.surveyId).filter(Boolean),
+    );
+    const candidates = [];
+    for (const [id, view] of buildingViews) {
+      const props = view.properties || {};
+      const h = props.renderHeightM;
+      if (!(h > 0) || h > 20 || props.customModel) continue;
+      const rings =
+        view.geometry?.type === "Polygon"
+          ? view.geometry.coordinates
+          : view.geometry?.type === "MultiPolygon"
+            ? view.geometry.coordinates[0]
+            : null;
+      if (!rings?.[0]?.length) continue;
+      const ring = rings[0];
+      let x = 0,
+        y = 0,
+        area = 0;
+      const kx = 111320 * Math.cos((ring[0][1] * Math.PI) / 180);
+      for (let i = 0; i < ring.length - 1; i++) {
+        x += ring[i][0];
+        y += ring[i][1];
+        area +=
+          (ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1]) *
+          kx *
+          111320;
+      }
+      area = Math.abs(area) / 2;
+      if (area < 40 || area > 700) continue;
+      const centre = [x / (ring.length - 1), y / (ring.length - 1)];
+      if (!containsBuilding(view.geometry, centre)) continue;
+      candidates.push({ id, centre, kx });
+    }
+    for (const home of homes) {
+      if (home.visibility !== "area" || !validCoordinates(home.coords)) continue;
+      let best = null,
+        bestD = 150;
+      for (const c of candidates) {
+        if (taken.has(c.id)) continue;
+        const d = Math.hypot(
+          (c.centre[0] - home.coords[0]) * c.kx,
+          (c.centre[1] - home.coords[1]) * 111320,
+        );
+        if (d < bestD) (bestD = d), (best = c);
+      }
+      if (!best) continue;
+      taken.add(best.id);
+      for (const target of [home, ...(home.families || [])])
+        Object.assign(target, {
+          coords: best.centre,
+          surveyId: best.id,
+          exampleBuilding: true,
+        });
+    }
+    return homes;
+  }
   function canShowExactResident(place) {
     return (
       hasResidentConsent(place) ||
@@ -2496,8 +2561,10 @@ export function mountKampungMap(root) {
     residents = readResidents().filter(
       (r) => !validCoordinates(r.coords) || inDistrict(r.coords),
     );
-    residentHomes = groupHomes(residents).filter(
-      (h) => !h.issue || h.coordinateSource === "manual",
+    residentHomes = snapAreaHomes(
+      groupHomes(residents).filter(
+        (h) => !h.issue || h.coordinateSource === "manual",
+      ),
     );
     residentHomes.forEach(marker);
     updateRouteLines();
@@ -2519,7 +2586,7 @@ export function mountKampungMap(root) {
       });
     }
     for (const home of residentHomes) {
-      if (!canShowExactResident(home) || !inStudyArea(home.coords)) continue;
+      if (!showsHomeBuilding(home) || !inStudyArea(home.coords)) continue;
       if (!showDemoModels) {
         const view = buildingViews.get(homeSurveyId(home));
         if (
@@ -2603,7 +2670,7 @@ export function mountKampungMap(root) {
     applyResidentHighlights();
   }
   function homeSurveyId(p) {
-    if (!canShowExactResident(p) || !inStudyArea(p.coords)) return null;
+    if (!showsHomeBuilding(p) || !inStudyArea(p.coords)) return null;
     return (
       p.surveyId ||
       buildingSurveys.find((r) => r.buildingId === p.buildingId)?.id ||
@@ -2820,9 +2887,9 @@ export function mountKampungMap(root) {
         ? t("Menunggu koordinat", "좌표 확인 대기", "Awaiting coordinates")
         : p.visibility === "area"
           ? t(
-              "Lokasi area · bukan penandaan bangunan rumah.",
-              "지역 위치 · 실제 주택 건물 표시 아님",
-              "Area location · no home building identified.",
+              "Bangunan contoh di area ini · bukan rumah sebenarnya.",
+              "이 지역의 예시 건물 · 실제 집 아님",
+              "Example building in this area · not the real home.",
             )
           : !inStudyArea(p.coords)
             ? t(
