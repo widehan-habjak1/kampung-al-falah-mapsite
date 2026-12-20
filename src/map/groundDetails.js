@@ -55,7 +55,12 @@ function parcelFrame(ring) {
       y = u * best.s + v * best.c;
     return [lng0 + x / kx, lat0 + y / ky];
   };
-  return { ...best, toLngLat };
+  const toFrame = ([lng, lat]) => {
+    const x = (lng - lng0) * kx,
+      y = (lat - lat0) * ky;
+    return [x * best.c + y * best.s, -x * best.s + y * best.c];
+  };
+  return { ...best, toLngLat, toFrame };
 }
 
 /** Largest all-true axis-aligned rectangle in a boolean grid (histogram method). */
@@ -114,8 +119,9 @@ export function buildGroundDetails(parcels, buildingFeatures, project) {
   const buildingBoxes = buildingFeatures
     .filter((f) => f.geometry)
     .map((f) => ({ g: f.geometry, b: bboxOf(ringsOf(f.geometry)[0]?.[0] || []) }));
-  const fills = { track: [], turf: [] },
-    whites = [];
+  const fills = { track: [], turf: [], turfA: [], turfB: [] },
+    whites = [],
+    stands = [];
   const local = (frame, u, v) => project(frame.toLngLat(u, v));
   const shapeOf = (frame, pts) =>
     new THREE.Shape(pts.map(([u, v]) => local(frame, u, v)));
@@ -131,6 +137,106 @@ export function buildGroundDetails(parcels, buildingFeatures, project) {
       b = local(frame, u1, v1);
     whites.push(a.x, y, -a.y, b.x, y, -b.y);
   };
+  const quad = (frame, u0, v0, u1, v1) =>
+    new THREE.ShapeGeometry(
+      shapeOf(frame, [
+        [u0, v0],
+        [u1, v0],
+        [u1, v1],
+        [u0, v1],
+      ]),
+    );
+  const block = (frame, u0, v0, u1, v1, height, color) => {
+    const g = new THREE.ExtrudeGeometry(
+      shapeOf(frame, [
+        [u0, v0],
+        [u1, v0],
+        [u1, v1],
+        [u0, v1],
+      ]),
+      { depth: height, bevelEnabled: false },
+    );
+    return { geometry: g.rotateX(-Math.PI / 2).translate(0, -0.3, 0), color };
+  };
+  /** Football pitch in the largest free rectangle, with stepped stands and a
+   * fence on the long side facing properties.standsToward. */
+  function soccerPitch(frame, geometry, blockers, props) {
+    const step = 2;
+    const { grid, rows, cols } = freeGrid(frame, geometry, blockers, step);
+    const rect = largestRectangle(grid, rows, cols);
+    if (!rect.area) return null;
+    let u0 = frame.u0 + rect.c0 * step + 1.5,
+      u1 = frame.u0 + (rect.c1 + 1) * step - 1.5,
+      v0 = frame.v0 + rect.r0 * step + 1.5,
+      v1 = frame.v0 + (rect.r1 + 1) * step - 1.5;
+    if (Math.min(u1 - u0, v1 - v0) < 25) return null;
+    const alongU = u1 - u0 >= v1 - v0;
+    // Work in (a = long axis, b = short axis); map back to frame (u, v).
+    const P = (a, b) => (alongU ? [a, b] : [b, a]);
+    let [a0, a1, b0, b1] = alongU ? [u0, u1, v0, v1] : [v0, v1, u0, u1];
+    const out = { stripesA: [], stripesB: [], lines: [], stands: [] };
+    if (props.standsToward) {
+      const t = frame.toFrame(props.standsToward);
+      const tb = alongU ? t[1] : t[0];
+      const depth = 6.5;
+      const low = Math.abs(tb - b0) < Math.abs(tb - b1);
+      const sb = low ? b0 : b1 - depth;
+      const len = (a1 - a0) * 0.8,
+        sa = a0 + (a1 - a0 - len) / 2;
+      for (let i = 0; i < 3; i++) {
+        const near = low ? sb + depth - (i + 1) * 1.8 : sb + i * 1.8;
+        const [p0, p1] = [P(sa, near), P(sa + len, near + 1.8)];
+        out.stands.push(
+          block(frame, Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), 0.55 * (3 - i), "#bdb8ad"),
+        );
+      }
+      // Green fence between stands and pitch.
+      const fb = low ? sb + depth : sb;
+      const [f0, f1] = [P(a0, fb - 0.08), P(a1, fb + 0.08)];
+      out.stands.push(
+        block(frame, Math.min(f0[0], f1[0]), Math.min(f0[1], f1[1]), Math.max(f0[0], f1[0]), Math.max(f0[1], f1[1]), 1.6, "#2f8a5a"),
+      );
+      if (low) b0 += depth + 1;
+      else b1 -= depth + 1;
+    }
+    const L = a1 - a0,
+      W = b1 - b0;
+    const n = Math.max(6, Math.round(L / 9) & ~1);
+    for (let i = 0; i < n; i++) {
+      const s0 = a0 + (L * i) / n,
+        s1 = a0 + (L * (i + 1)) / n;
+      const [p0, p1] = [P(s0, b0), P(s1, b1)];
+      (i % 2 ? out.stripesA : out.stripesB).push(
+        quad(frame, Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1])),
+      );
+    }
+    const m = 1.5,
+      la0 = a0 + m,
+      la1 = a1 - m,
+      lb0 = b0 + m,
+      lb1 = b1 - m,
+      mid = (la0 + la1) / 2,
+      cb = (lb0 + lb1) / 2;
+    const box = (x0, y0, x1, y1) => [[P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], true];
+    out.lines.push(box(la0, lb0, la1, lb1));
+    out.lines.push([[P(mid, lb0), P(mid, lb1)], false]);
+    const r = Math.min(9.15, (lb1 - lb0) * 0.17);
+    const circle = [];
+    for (let i = 0; i < 28; i++) {
+      const t = (i / 28) * 2 * Math.PI;
+      circle.push(P(mid + r * Math.cos(t), cb + r * Math.sin(t)));
+    }
+    out.lines.push([circle, true]);
+    const pd = Math.min(16.5, (la1 - la0) * 0.16),
+      pw = Math.min(40.3, (lb1 - lb0) * 0.62) / 2,
+      gd = Math.min(5.5, pd * 0.34),
+      gw = Math.min(18.3, (lb1 - lb0) * 0.3) / 2;
+    out.lines.push(box(la0, cb - pw, la0 + pd, cb + pw));
+    out.lines.push(box(la1 - pd, cb - pw, la1, cb + pw));
+    out.lines.push(box(la0, cb - gw, la0 + gd, cb + gw));
+    out.lines.push(box(la1 - gd, cb - gw, la1, cb + gw));
+    return out;
+  }
   let tracks = 0,
     stalls = 0;
   for (const parcel of parcels) {
@@ -143,6 +249,18 @@ export function buildGroundDetails(parcels, buildingFeatures, project) {
       const blockers = buildingBoxes.filter((x) => overlaps(x.b, box)).map((x) => x.g);
       const frame = parcelFrame(ring);
       const geometry = { type: "Polygon", coordinates: rings };
+      if (parcel.properties?.field === "soccer") {
+        const pitch = soccerPitch(frame, geometry, blockers, parcel.properties);
+        if (pitch) {
+          fills.turfA.push(...pitch.stripesA);
+          fills.turfB.push(...pitch.stripesB);
+          for (const [pts, closed] of pitch.lines)
+            closed ? loop(frame, pts, -0.26) : segment(frame, ...pts[0], ...pts[1], -0.26);
+          stands.push(...pitch.stands);
+          tracks++;
+        }
+        continue;
+      }
       if (jimok === "학") {
         if (frame.area < 2500) continue;
         const step = 2;
@@ -210,9 +328,17 @@ export function buildGroundDetails(parcels, buildingFeatures, project) {
   }
   const material = (color) =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0 });
+  for (const { geometry, color } of stands) {
+    const item = new THREE.Mesh(geometry, material(color));
+    item.castShadow = true;
+    item.receiveShadow = true;
+    root.add(item);
+  }
   for (const [key, color, y] of [
     ["track", "#c0644c", -0.3],
     ["turf", "#6fa24a", -0.29],
+    ["turfA", "#5f9a44", -0.29],
+    ["turfB", "#74ae55", -0.29],
   ]) {
     for (const g of fills[key]) {
       const geometry = g.rotateX(-Math.PI / 2).translate(0, y, 0);

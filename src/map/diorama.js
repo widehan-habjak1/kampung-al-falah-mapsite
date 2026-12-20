@@ -574,6 +574,7 @@ export function createDiorama(origin, bounds, { administrativeBoundary } = {}) {
       seams = [],
       lines = [];
     for (const f of features) {
+      if (f.properties?.field) continue; // drawn by ground details only
       const finish = GROUND_FINISH[f.properties?.jimok] || GROUND_FINISH.default;
       for (const rings of polygons(f)) {
         const outer = clipRing(rings[0], bounds);

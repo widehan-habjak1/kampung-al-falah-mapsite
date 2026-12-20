@@ -24,25 +24,27 @@
     "summaryId": "Dinding putih, bidang jendela vertikal gelap, ujung tertutup, atap cokelat. Bentuk atap miring dan sisi tersembunyi belum direkonstruksi."
   },
   "11560-21999-507842": {
-    "name": "학교법인 장훈학원 3동",
-    "reviewedAt": "2026-10-23",
-    "method": "Manual comparison of selected GIS footprint with VWorld imagery at the same school block",
-    "reference": "local-data/facade-references/janghun-3-vworld.png",
-    "source": "VWorld native LoD4 rendered imagery, viewed through WebGL API 3.0",
-    "confidence": "roof-and-visible-color-only",
+    "reviewedAt": "2026-12-20",
+    "method": "Visual comparison with user-supplied field-side photographs and an aerial view of 장훈고등학교",
+    "source": "User-supplied photos (2026-12-20)",
+    "confidence": "visible-elevations-only",
+    "name": "장훈고등학교 (벽돌 동)",
+    "reference": "User photos: long red-brick building behind the stands",
     "observations": [
-      "Weathered light tan/gray flat roof with pale coping",
-      "Reddish end structures",
-      "Dark horizontal glazing visible on a heavily shaded elevation"
+      "Dark red brick walls",
+      "Regular window rows with light frames",
+      "Light parapet band"
     ],
-    "limitations": "Facade is strongly shaded. Exact wall color, number of windows and hidden elevations are not verified; window rhythm remains a typology approximation. Six floors and height remain GIS attributes, not counts inferred from the image.",
+    "limitations": "Building identification is inferred from the aerial view; hidden elevations are not reconstructed. Heights follow the official floor count.",
     "style": {
-      "wall": "#8c5947",
-      "roof": "#b4ad98",
-      "glass": "#69767a",
-      "accent": "#d4cbb5"
+      "wall": "#a9543e",
+      "roof": "#8b8a83",
+      "glass": "#4b5f68",
+      "accent": "#ddd6c8",
+      "bay": 3.4
     },
-    "summaryId": "Atap abu-krem dan elemen merah ditinjau. Fasad berbayang: jumlah serta detail jendela belum terverifikasi."
+    "summaryId": "Bata merah tua dengan deret jendela (foto pengguna).",
+    "summaryKo": "짙은 붉은 벽돌과 규칙적인 창 (사용자 사진 참고)."
   },
   "vworld-api-18342294": {
     "name": "대방역",
@@ -70,5 +72,30 @@
     },
     "summaryId": "Keramik abu-abu muda, pita biru, jendela memanjang, toko di lantai dasar (foto Wikimedia Commons).",
     "summaryKo": "밝은 회색 타일, 파란 띠, 가로로 긴 창, 1층 상가 (위키미디어 공용 사진 참고)."
+  },
+  "11560-22341-507961": {
+    "reviewedAt": "2026-12-20",
+    "method": "Visual comparison with user-supplied field-side photographs and an aerial view of 장훈고등학교",
+    "source": "User-supplied photos (2026-12-20)",
+    "confidence": "visible-elevations-only",
+    "name": "장훈고등학교 (운동장 쪽 동)",
+    "reference": "User photos: pink building beside the stands, seen from the pitch",
+    "observations": [
+      "Salmon-pink plaster walls",
+      "Grey horizontal floor bands",
+      "Dark-framed window rows",
+      "Blue vertical stair core (not reconstructed)"
+    ],
+    "limitations": "Building identification (pink block next to the pitch) is inferred from the aerial view; the blue stair core and hidden elevations are not reconstructed. Heights follow the official floor count.",
+    "style": {
+      "wall": "#d98a74",
+      "roof": "#8f979b",
+      "glass": "#465a66",
+      "accent": "#7d858c",
+      "pattern": "janghoon-pink",
+      "bay": 3.4
+    },
+    "summaryId": "Dinding plester merah muda, pita lantai abu-abu (foto pengguna).",
+    "summaryKo": "분홍색 외벽과 회색 층 띠 (사용자 사진 참고)."
   }
 }

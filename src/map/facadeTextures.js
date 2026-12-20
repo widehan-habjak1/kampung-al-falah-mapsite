@@ -136,6 +136,14 @@ export function createFacadeTexture(profile, ground = false) {
         pane(x, 93, 112, 160, 3, 2);
       }
     }
+  } else if (profile.pattern === "janghoon-pink") {
+    // Pink plaster, grey floor band and dark window rows (user photos, 장훈고).
+    rect(0, 0, W, H, profile.wall);
+    rect(0, 300, W, 60, profile.accent);
+    for (const x of [16, 136]) {
+      rect(x - 4, 96, 112, 176, "#3d4a52");
+      pane(x, 100, 104, 168, 2, 1);
+    }
   } else if (profile.pattern === "samhwan-end") {
     rect(0, 0, W, H, profile.wall);
     rect(0, 0, 13, H, "#c4cac7");
