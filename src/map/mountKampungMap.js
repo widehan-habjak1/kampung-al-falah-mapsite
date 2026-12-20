@@ -2492,7 +2492,10 @@ export function mountKampungMap(root) {
       .filter((m) => m.type === "resident")
       .forEach((m) => m.marker.remove());
     markers = markers.filter((m) => m.type !== "resident");
-    residents = readResidents();
+    // Residents outside Yeongdeungpo-gu are not shown for now (no 3D there).
+    residents = readResidents().filter(
+      (r) => !validCoordinates(r.coords) || inDistrict(r.coords),
+    );
     residentHomes = groupHomes(residents).filter(
       (h) => !h.issue || h.coordinateSource === "manual",
     );
